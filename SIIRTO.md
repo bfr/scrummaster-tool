@@ -35,5 +35,5 @@ Valinnainen az-tarkistus mallilistalle: `brew install azure-cli && az login`.
 
 ## 4. GitHub-tunnukset
 
-Vanhalla koneella HTTPS-pushille ei ollut tunnuksia. Uudella koneella kannattaa
-ajaa `gh auth login`.
+Vanhalla koneella GitHub-tunnukset olivat macOS:n avainnipussa (`osxkeychain`).
+Uudella koneella ne pitää asettaa uudelleen, esim. `gh auth login`.
