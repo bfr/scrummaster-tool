@@ -97,10 +97,10 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
     Never add a write tool to `DIRECT_TOOLS` (direct calls skip the approval step) and never add a generic "call any tool" route.
   - Listens on 127.0.0.1 only and rejects foreign Host/Origin headers. There is no login — keep it local.
 - `public/index.html` — the whole UI (CSS + JS inline). Chat history lives in the browser tab only.
-  "My board" (sidebar) is stored in the browser's `localStorage` and sent with every chat; `boardContext()` in `server.mjs`
+  The board (sidebar section "Board & Ticket") is stored in the browser's `localStorage` and sent with every chat; `boardContext()` in `server.mjs`
   validates it and adds one line about it to the system prompt, so the model doesn't ask which board.
-  The ticket field: a key (or a bare number, using My board's project) is retrieved directly; words or the 🔍 button open the
-  "Find a ticket" pop-up (live search via `/api/issues/find`, with a status selector and an "Assigned to me" checkbox, both
+  The board row and the ticket row ("Look up a ticket" field) work the same way: a magnifier button opens a search pop-up. The ticket field's text (key, number or
+  words) is the starting search of the "Find a ticket" pop-up (live search via `/api/issues/find`, with a status selector and an "Assigned to me" checkbox, both
   remembered in `localStorage`). "Choose your board" uses the same pop-up (`/api/boards`; empty search = recently chosen boards
   plus the boards of the current project). Both are defined in `PICKERS` (title, `search`, `item`, `pick`); add another
   picker there rather than writing a new dialog.

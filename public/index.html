@@ -36,10 +36,16 @@
   aside { width: 270px; padding: 18px; border-right: 1px solid var(--border); background: var(--panel); overflow-y: auto; display: flex; flex-direction: column; gap: 22px; }
   aside h3 { margin: 0 0 10px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
   .ticket-row { display: flex; gap: 8px; }
+  .ticket-row { align-items: center; }
   .field { position: relative; flex: 1; min-width: 0; display: flex; }
-  .field input { flex: 1; min-width: 0; padding-right: 34px; }
-  .lens { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 14px; padding: 4px 6px; border-radius: 8px; }
-  .lens:hover { color: var(--text); background: var(--panel); }
+  .field input { flex: 1; min-width: 0; padding-right: 32px; }
+  .field .board-current { flex: 1; min-width: 0; padding-right: 32px; }
+  .clear-x { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%;
+    background: none; color: var(--muted); font-size: 17px; line-height: 1; cursor: pointer; }
+  .clear-x:hover { color: var(--text); background: var(--border); }
+  .clear-x[hidden], .board-current[hidden] { display: none; }
+  .board-current small { overflow: hidden; text-overflow: ellipsis; }
+  #ticketShown { cursor: pointer; }
   input.wide { width: 100%; background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; outline: none; font-size: 14px; }
   .board-current { display: flex; align-items: center; gap: 8px; background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
   .board-current b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -61,6 +67,9 @@
   .approval .row .muted { margin: 0; }
   .danger { color: var(--err); font-weight: 600; }
   button.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border: 0; border-radius: 10px; padding: 8px 14px; cursor: pointer; font-weight: 600; }
+  button.icon { width: 40px; height: 40px; padding: 0; flex: none; display: grid; place-items: center; border-radius: 10px;
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 40%, transparent); }
+  button.icon svg { width: 19px; height: 19px; }
   button.primary:hover { filter: brightness(1.1); } button:disabled { opacity: .5; cursor: not-allowed; }
   .presets { display: flex; flex-direction: column; gap: 8px; }
   .preset { text-align: left; background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; cursor: pointer; transition: .15s; }
@@ -133,17 +142,15 @@
 <div class="layout">
   <aside>
     <section>
-      <h3>My board</h3>
+      <h3>Board &amp; Ticket</h3>
       <div id="boardBox"></div>
-    </section>
-    <section>
-      <h3>Look up a ticket</h3>
-      <div class="ticket-row">
+      <div class="ticket-row" style="margin-top:8px">
         <div class="field">
-          <input class="ticket" id="ticketId" placeholder="ABC-123 or words" maxlength="200" autocomplete="off">
-          <button class="lens" id="lens" type="button" title="Search tickets" aria-label="Search tickets">🔍</button>
+          <input class="ticket" id="ticketId" placeholder="Look up a ticket" title="Key, number or words from the title" maxlength="200" autocomplete="off">
+          <div class="board-current" id="ticketShown" title="Search for another ticket" hidden></div>
+          <button class="clear-x" id="ticketClear" type="button" title="Clear" aria-label="Clear" hidden>×</button>
         </div>
-        <button class="primary" id="retrieve">Retrieve</button>
+        <button class="primary icon" id="ticketSearch" title="Search tickets" aria-label="Search tickets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
       </div>
     </section>
     <section>
@@ -199,7 +206,7 @@
 
 <script>
 // ─── EDIT ME: example buttons. `prompt` is sent to the assistant as-is. ───
-// board: true = needs the board chosen under "My board"; then `prompt` is a function that gets that board.
+// board: true = needs the board chosen under "Board & Ticket"; then `prompt` is a function that gets that board.
 const PRESETS = [
   { label: 'Daily stand-up', hint: 'What changed since the last working day', board: true,
     prompt: (b) => `Prepare our daily stand-up for board "${b.name}" (id ${b.id}). Use jira_recent_changes for this board. Summarise by person: what moved forward, what is new, what is flagged or blocked. Then point out anything that looks stuck. Keep it short.` },
@@ -226,7 +233,7 @@ let history = [], busy = false, modelInfo = {};
 const getJson = (url) => fetch(url).then(async (r) => { const j = await r.json().catch(() => ({})); return r.ok ? j : { error: j.error || r.statusText }; }).catch((e) => ({ error: e.message }));
 const debounce = (fn, ms = 250) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
-// ─── "My board": chosen once, remembered in this browser, sent with every chat ───
+// ─── The board ("Board & Ticket"): chosen once, remembered in this browser, sent with every chat ───
 const BOARD_KEY = 'scrummaster.board', RECENT_BOARDS_KEY = 'scrummaster.recentBoards';
 const validBoard = (b) => b && /^\d+$/.test(String(b.id)) && typeof b.name === 'string';
 let board = null, recentBoards = [];
@@ -241,11 +248,20 @@ function setBoard(b) {
   renderBoard(); renderPresets();
 }
 const boardInfo = (b) => `${esc(b.type || '')}${b.projectKey ? ' · ' + esc(b.projectKey) + (b.projectName ? ' (' + esc(b.projectName) + ')' : '') : ''} · id ${esc(String(b.id))}`;
+const LENS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>';
 function renderBoard() {
-  $('boardBox').innerHTML = board
-    ? `<div class="board-current"><b title="${esc(board.name)}">${esc(board.name)}<small>${boardInfo(board)}</small></b><button class="ghost" id="boardChange">Change</button></div>`
-    : `<button class="primary" id="boardChange" style="width:100%">🔍 Choose your board</button><div class="muted" style="margin-top:6px">Pick your team's board once; this browser remembers it.</div>`;
-  $('boardChange').onclick = () => openPicker('board');
+  const info = board
+    ? `<b title="${esc(board.name)}">${esc(board.name)}<small>${boardInfo(board)}</small></b>`
+      + '<button class="clear-x" id="boardClear" type="button" title="Clear board" aria-label="Clear board">×</button>'
+    : `<b title="Pick your team's board once; this browser remembers it.">No board chosen<small>Use 🔍 to pick yours</small></b>`;
+  $('boardBox').innerHTML = `<div class="ticket-row"><div class="field"><div class="board-current">${info}</div></div>`
+    + `<button class="primary icon" id="boardSearch" title="Search boards" aria-label="Search boards">${LENS}</button></div>`;
+  $('boardSearch').onclick = () => openPicker('board');
+  if (board) $('boardClear').onclick = clearBoard;
+}
+function clearBoard() { // the recent-boards list is kept, so choosing it again is one click
+  board = null; localStorage.removeItem(BOARD_KEY);
+  renderBoard(); renderPresets();
 }
 // Enable only the reasoning levels the selected deployment accepts (probed by the server).
 let reasoningReq = 0;
@@ -316,7 +332,7 @@ function showEmpty() {
 
 async function send(text) {
   text = text.trim(); if (!text || busy) return;
-  busy = true; $('send').disabled = $('retrieve').disabled = true;
+  busy = true; $('send').disabled = $('ticketSearch').disabled = true;
   history.push({ role: 'user', content: text });
   add('user', text, true);
   const typing = document.createElement('div'); typing.className = 'typing'; typing.innerHTML = '<span class="spin"></span> Thinking…';
@@ -370,7 +386,7 @@ async function send(text) {
     history.pop(); // let the user retry the same question
     add('error', '⚠ ' + e.message, true);
   } finally {
-    typing.remove(); busy = false; $('send').disabled = $('retrieve').disabled = false; input.focus(); log.scrollTop = log.scrollHeight;
+    typing.remove(); busy = false; $('send').disabled = $('ticketSearch').disabled = false; input.focus(); log.scrollTop = log.scrollHeight;
   }
 }
 
@@ -379,17 +395,21 @@ $('composer').addEventListener('submit', (e) => { e.preventDefault(); const v = 
 input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('composer').requestSubmit(); } });
 input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 200) + 'px'; });
 $('clear').onclick = () => { if (busy) return; history = []; showEmpty(); };
-// Ticket field: a key (or a bare number with "My board"'s project) is retrieved directly; anything else opens the search.
-function retrieve() {
-  const raw = $('ticketId').value.trim();
-  let id = raw.toUpperCase();
-  if (/^\d+$/.test(id) && board?.projectKey) id = `${board.projectKey}-${id}`;
-  if (/^[A-Z][A-Z0-9_]*-\d+$/.test(id)) { $('ticketId').value = id; send(ticketPrompt(id)); return; }
-  openPicker('ticket', raw);
+// Ticket field: Search (or Enter) opens the "Find a ticket" pop-up with what was typed; an exact key comes first, so Enter again opens it.
+const searchTickets = () => openPicker('ticket', $('ticketId').value.trim());
+$('ticketSearch').onclick = searchTickets;
+$('ticketId').addEventListener('keydown', (e) => { if (e.key === 'Enter') searchTickets(); });
+$('ticketId').addEventListener('input', () => { $('ticketClear').hidden = !$('ticketId').value; });
+// After picking a ticket the row shows it like the board box (key, title below); × goes back to an empty search field.
+function showTicket(t) {
+  const box = $('ticketShown');
+  if (t) {
+    box.innerHTML = `<b>${esc(String(t.key))}<small title="${esc(String(t.summary || ''))}">${esc(String(t.summary || ''))}</small></b>`;
+  }
+  box.hidden = !t; $('ticketId').hidden = !!t; $('ticketId').value = ''; $('ticketClear').hidden = !t;
 }
-$('retrieve').onclick = retrieve;
-$('ticketId').addEventListener('keydown', (e) => { if (e.key === 'Enter') retrieve(); });
-$('lens').onclick = () => openPicker('ticket', $('ticketId').value.trim());
+$('ticketShown').onclick = () => openPicker('ticket');
+$('ticketClear').onclick = () => { showTicket(null); $('ticketId').focus(); };
 
 // ─── One search pop-up for both "Choose your board" and "Find a ticket" (direct Jira lookups; no AI involved) ───
 // Each picker: title, placeholder, filters (show the ticket filters?), search(q) → { items, msg } or { error }, item(x) → HTML, pick(x).
@@ -417,7 +437,7 @@ const PICKERS = {
     item: (i) => `<b>${esc(String(i.key))}</b><span class="st ${esc(String(i.statusCategory || ''))}">${esc(String(i.status || '?'))}</span>${esc(String(i.summary || ''))}`
       + `<small>${esc(String(i.type || ''))}${i.assignee ? ' · ' + esc(String(i.assignee)) : ''}`
       + `${/^https:\/\//.test(i.url || '') ? ` · <a href="${esc(i.url)}" target="_blank" rel="noopener">open in Jira ↗</a>` : ''}</small>`,
-    pick: (i) => { $('ticketId').value = i.key; send(ticketPrompt(i.key)); },
+    pick: (i) => { showTicket(i); send(ticketPrompt(i.key)); },
   },
   board: {
     title: 'Choose your board', placeholder: 'Board name or project key, e.g. UHF', filters: false,
@@ -485,7 +505,7 @@ function renderPresets() {
   PRESETS.forEach((p) => {
     const b = document.createElement('button');
     b.className = 'preset' + (p.board && !board ? ' needs' : '');
-    b.innerHTML = `${esc(p.label)}<small>${esc(p.board && !board ? 'Choose "My board" first' : p.hint)}</small>`;
+    b.innerHTML = `${esc(p.label)}<small>${esc(p.board && !board ? 'Choose a board first' : p.hint)}</small>`;
     b.onclick = () => {
       if (p.board && !board) { openPicker('board'); return; }
       send(typeof p.prompt === 'function' ? p.prompt(board) : p.prompt);
