@@ -94,7 +94,7 @@ Click **Check connection** in the app to confirm Atlassian works. If something i
 ## How it works
 
 ```
-browser (public/index.html) ──▶ server.mjs ──▶ Azure Foundry (chat/completions)
+browser (public/index.html) ──▶ server.mjs ──▶ Azure Foundry (Responses API)
                                     └─stdio─▶ atlassian-mcp ──▶ Jira / Confluence Cloud
 ```
 

@@ -134,6 +134,10 @@
   details.tool { align-self: flex-start; max-width: 820px; background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 6px 12px; font-size: 13px; }
   details.tool summary { cursor: pointer; color: var(--muted); list-style: none; display: flex; gap: 8px; align-items: center; }
   details.tool summary::before { content: "▸"; } details.tool[open] summary::before { content: "▾"; }
+  /* TEMPORARY debug: raw answer under each reply */
+  details.raw { align-self: flex-start; font-size: 12px; color: var(--muted); margin-top: -8px; }
+  details.raw summary { cursor: pointer; }
+  details.raw pre { white-space: pre-wrap; max-width: min(var(--chat-max), 100%); max-height: 400px; overflow: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
   details.toolgroup { align-self: flex-start; width: min(var(--chat-max), 100%); border: 1px solid color-mix(in srgb, var(--teal) 45%, var(--border));
     background: color-mix(in srgb, var(--teal) 8%, var(--panel)); border-radius: 10px; padding: 6px 12px; font-size: 13px; }
   details.toolgroup > summary { cursor: pointer; list-style: none; display: flex; gap: 10px; align-items: center; color: var(--teal); min-width: 0; }
@@ -297,8 +301,12 @@
 const PRESETS = [
   { label: 'Daily stand-up', hint: 'What changed since the last working day', board: true,
     prompt: (b) => `Prepare our daily stand-up for board "${b.name}" (id ${b.id}). Use jira_recent_changes for this board. Summarise by person: what moved forward, what is new, what is flagged or blocked. Then point out anything that looks stuck. Keep it short.` },
-  { label: 'Active sprint', hint: 'Goal, progress and risks', board: true,
-    prompt: (b) => `Give me an overview of the active sprint of board "${b.name}" (id ${b.id}): goal, dates, progress by status with story points, and anything that looks stuck or at risk.` },
+  // On a Kanban board (no sprints) this button becomes "Board overview".
+  { label: (b) => (b?.type === 'kanban' ? 'Board overview' : 'Active sprint'),
+    hint: (b) => (b?.type === 'kanban' ? 'Open work by status and risks' : 'Goal, progress and risks'), board: true,
+    prompt: (b) => (b.type === 'kanban'
+      ? `Give me an overview of Kanban board "${b.name}" (id ${b.id}): its open work by status, and anything that looks stuck or at risk.`
+      : `Give me an overview of the active sprint of board "${b.name}" (id ${b.id}): goal, dates, progress by status with story points, and anything that looks stuck or at risk.`) },
   { label: 'Backlog top 20', hint: 'Ranked; missing estimates', board: true,
     prompt: (b) => `Show the top 20 of the ranked backlog of board "${b.name}" (id ${b.id}) with jira_get_backlog. Point out issues without an estimate and issues labelled Refinement.` },
   { label: 'Velocity', hint: 'Last sprints and next commitment', board: true,
@@ -504,9 +512,10 @@ function showEmpty() {
 // The assistant may end an answer with a [[choices]] block (see SYSTEM_PROMPT in server.mjs): shown as buttons, not as text.
 function splitChoices(text) {
   const m = /\[\[choices\]\]([\s\S]*?)(?:\[\[\/choices\]\]\s*)?$/.exec(text || '');
-  if (!m) return { body: text, choices: [] };
   // If the model also wrote "label :: request" lines in the visible text, keep only the request part there.
-  const tidy = (t) => t.replace(/^(\s*(?:[-*•]|\d+[.)])\s+)[^\n:]{1,60}?\s::\s(.+)$/gm, '$1$2');
+  const OPTION = /^(\s*(?:(?:[-*•]|\d+[.)])\s+)?)([^\n:|`]{1,60}?)\s::\s(.+)$/gm;
+  const tidy = (t) => t.replace(OPTION, '$1$3');
+  if (!m) return { body: text, choices: [] };
   // Each line: "short label :: full request" (the button shows the label and sends the request).
   const choices = m[1].split('\n').map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean).slice(0, 4)
     .map((l) => { const [label, request] = l.split('::').map((x) => x.trim()); return { label: label.slice(0, 60), request: (request || label).slice(0, 300) }; });
@@ -516,7 +525,8 @@ function addChoices(choices, before) {
   if (!choices.length) return;
   const box = document.createElement('div'); box.className = 'choices';
   choices.forEach((c) => {
-    const b = document.createElement('button'); b.textContent = c.label; b.title = c.request; b.onclick = () => send(c.request); box.appendChild(b);
+    const b = document.createElement('button'); b.textContent = c.label.charAt(0).toUpperCase() + c.label.slice(1); b.title = c.request; b.onclick = () => (c.request === '-' ? box.remove() : send(c.request)); // "-" = just close (e.g. No)
+    box.appendChild(b);
   });
   log.insertBefore(box, before);
 }
@@ -586,6 +596,10 @@ async function send(text) {
           const u = ev.usage; if (u) m.dataset.meta = `<div class="meta">${esc($('model').value)} · ${esc(String(u.prompt_tokens))} in / ${esc(String(u.completion_tokens))} out tokens</div>`;
           renderAnswer(m);
           log.insertBefore(m, typing);
+          // TEMPORARY debug: the model's raw answer, including the hidden [[choices]] block.
+          const raw = document.createElement('details'); raw.className = 'raw';
+          raw.innerHTML = '<summary>Raw answer</summary><pre></pre>'; raw.querySelector('pre').textContent = ev.content;
+          log.insertBefore(raw, typing);
           addChoices(choices, typing);
         } else if (ev.type === 'error') throw new Error(ev.error);
       }
@@ -714,7 +728,8 @@ function renderPresets() {
   PRESETS.forEach((p) => {
     const b = document.createElement('button');
     b.className = 'preset' + (p.board && !board ? ' needs' : '');
-    b.innerHTML = `${esc(p.label)}<small>${esc(p.board && !board ? 'Choose a board first' : p.hint)}</small>`;
+    const val = (x) => (typeof x === 'function' ? x(board) : x); // label/hint may depend on the board
+    b.innerHTML = `${esc(val(p.label))}<small>${esc(p.board && !board ? 'Choose a board first' : val(p.hint))}</small>`;
     b.onclick = () => {
       if (p.board && !board) { openPicker('board'); return; }
       send(typeof p.prompt === 'function' ? p.prompt(board) : p.prompt);

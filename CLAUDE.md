@@ -85,7 +85,7 @@ whether they are set. Check with e.g. `grep -c '^AZURE_API_KEY=.\+' .env`.
 
 ## Architecture
 ```
-browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ Azure Foundry (chat/completions)
+browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ Azure Foundry (Responses API)
                                                    └──stdio──▶ node_modules/atlassian-mcp/server.mjs ──▶ Jira / Confluence Cloud REST APIs
 ```
 - `server.mjs` — the whole backend (no framework). Sections: MCP connection, Azure model list, chat loop, HTTP routes.
@@ -129,9 +129,12 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
 - `mcp/` (git-ignored) may contain an old copy of a previous third-party MCP; it is no longer used and can be deleted.
 
 ## How the Foundry integration works
-- Uses the Azure OpenAI **v1** API directly with `fetch` (no SDK): `POST {AOAI_BASE_URL}/chat/completions`,
-  header `api-key: <key>`, body `model` = the **deployment name** (not necessarily the model family), `messages`, `tools`.
-  No `api-version` parameter for this call. Keys stay on the server; the browser never sees them.
+- Uses the Azure OpenAI **v1 Responses API** directly with `fetch` (no SDK): `POST {AOAI_BASE_URL}/responses`,
+  header `api-key: <key>`, body `model` = the **deployment name** (not necessarily the model family), `instructions` (system prompt),
+  `input` (messages and tool items), `tools`, `store: false` (Azure keeps no copy; reasoning comes back as
+  `include: ['reasoning.encrypted_content']` and is sent back in the next round). No `api-version` parameter. Keys stay on the server.
+  Why not Chat Completions: some deployments (gpt-6.1-sol) can't combine function tools with reasoning there ("use /v1/responses");
+  the Responses API works with tools for every deployment we have (gpt-4o, gpt-5*, gpt-6.1-sol, checked).
 - **Model dropdown:** the server calls `GET https://<resource>.openai.azure.com/openai/deployments?api-version=2023-03-15-preview`
   with the same API key (no `az login` needed), keeps succeeded OpenAI-family chat deployments (`gpt*`, `o<digit>*`; excludes embeddings,
   image, audio), caches 5 min. If the lookup fails it falls back to `FALLBACK_MODELS` in `server.mjs` and shows a warning.
@@ -150,10 +153,12 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
   not signed in / no permission). If the user wants this, help them install az (https://aka.ms/installazurecli) and run `az login`.
 - **Reasoning level:** support varies per deployment (gpt-4o: none; gpt-5.5: no `minimal`; gpt-6.1-sol: only low..xhigh). `probeReasoning()` in
   `server.mjs` tests each level with a 16-token request (`GET /api/reasoning?model=`; cached until restart) and the UI greys out unsupported
-  levels. The chosen value is sent as `reasoning_effort` ("Default" omits it); if a model still rejects it, `callModel` retries without and the
-  UI shows a notice. Don't send `temperature`/`top_p` to reasoning models. Use `max_completion_tokens` (min 16), not `max_tokens`.
-- **Tool calling loop (`chat()` in `server.mjs`):** MCP tools are converted to OpenAI function tools (`toOpenAiTools`). The model replies
-  with `tool_calls` → the server runs each via `mcp.callTool` → results are appended as `role: "tool"` messages → repeat, at most
+  levels. The chosen value is sent as `reasoning: { effort }` ("Default" omits it); if a model still rejects it, `callModel` retries without and
+  the UI shows a notice. Don't send `temperature`/`top_p` to reasoning models. Use `max_output_tokens` (min 16).
+- **Tool calling loop (`chat()` in `server.mjs`):** MCP tools are converted to Responses function tools (`toOpenAiTools`, with
+  `strict: false`: strict mode forces the model to fill every optional argument and it invents filters). The model's
+  `output` contains `function_call` items → the server runs each via `mcp.callTool` → the output items plus `function_call_output` items
+  are appended to `input` → repeat, at most
   `MAX_TOOL_ROUNDS` (8), then a final answer. Tool results are truncated to 30,000 chars.
 - **Safety default:** only MCP tools with `readOnlyHint: true` are exposed unless `ALLOW_WRITE_TOOLS=true`.
   The system prompt tells the model to treat issue/page text as data, not instructions.
@@ -173,9 +178,12 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
 - **New example button:** add an object to `PRESETS` at the top of the `<script>` in `public/index.html`
   (`label`, `hint`, `prompt`). The prompt is just a message sent to the assistant. For a button about the team's board, set
   `board: true` and make `prompt` a function ``(b) => `…${b.name}… (id ${b.id})…` ``; without a chosen board the button asks for one.
+  `label`/`hint` may also be functions of the board (e.g. "Active sprint" becomes "Board overview" when `b.type === 'kanban'`).
 - **Change the "Retrieve ticket" behaviour:** edit `ticketPrompt` in `public/index.html`. It currently asks the model to fetch the
   ticket (the MCP's `jira_get_issue` tool) and summarize it. The search pop-up: `PICKERS.ticket` (and `openPicker`/`runPick`).
 - **Change tone/rules/language of answers:** edit `SYSTEM_PROMPT` in `server.mjs`.
+- **Consistent answers:** `SYSTEM_PROMPT` has STANDARD LAYOUTS (sprint/board overview, issue list, stand-up, velocity, one issue)
+  so every model answers in the same shape; change a layout there rather than in each preset. Check with several models after edits.
 - **Answer styling:** `SYSTEM_PROMPT` asks for compact answers (summary line, tables) and allows three extras that `md()` in
   `public/index.html` renders: ```` ```kanban ```` blocks (`## Column {todo|progress|review|blocked|done}` + `- card` lines;
   `kanbanHtml()`), ```` ```progress ```` blocks (`label | value | total`; `progressHtml()`) and callouts (`> ⚠ …`, `> ⛔ …`,
@@ -184,6 +192,8 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
 - **Choice buttons under answers:** `SYSTEM_PROMPT` asks the model to end option questions with a `[[choices]] … [[/choices]]`
   block (`- short label :: full request`, the options themselves stay in the text); `splitChoices()`/`addChoices()` in
   `public/index.html` hide the block and show each line as a button with the label that sends the full request.
+  The prompt asks for 1-4 follow-ups after every answer; a single yes/no question gets `Yes :: <request>` and `No :: -`
+  (a `-` request only closes the buttons).
 - **A new input in the sidebar (e.g. sprint ID, date range):** add the HTML in `<aside>`, a small JS handler that builds a prompt string and calls `send(prompt)`. The model figures out which tool to call from the MCP tool descriptions.
 - **Use a new/different MCP tool:** nothing to wire — tools are discovered automatically. Check `GET /api/tools` or the "Tools available" list in the sidebar. If it writes data, it needs `ALLOW_WRITE_TOOLS=true`.
 - **Add another MCP server (e.g. official Atlassian one):** `connectMcp()` currently manages one client. Generalise it to a list of clients, prefix tool names with the server name to avoid clashes, and route `callTool` by prefix.
