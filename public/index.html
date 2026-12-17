@@ -102,6 +102,7 @@
   #toolsBox[open] summary::before { transform: rotate(90deg); }
   #toolsBox summary h3 { margin: 0; } #toolsBox[open] summary { margin-bottom: 10px; }
   #toolsBox summary:hover h3 { color: var(--text); }
+  #usageNotes a { color: var(--accent); }
   .usage table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
   .usage th, .usage td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
   .usage th:first-child, .usage td:first-child { text-align: left; } .usage th { color: var(--muted); font-weight: 600; font-size: 12px; }
@@ -995,7 +996,7 @@ function renderUsage() {
       + (p.models.length > 1 ? `<tfoot><tr>${row(p.total, 'Total')}</tr></tfoot>` : '') + '</table>';
   $('usageNotes').innerHTML = [
     p.unpriced.length ? `⚠ No price for ${esc(p.unpriced.join(', '))}: the total leaves ${p.unpriced.length === 1 ? 'it' : 'them'} out.` : '',
-    `Prices per 1M tokens from model-prices.json${d.checked ? ` (checked ${esc(d.checked)})` : ''}, in ${esc(cur)}. ${d.notes.map(esc).join(' ')}`,
+    `Prices per 1M tokens from model-prices.json${d.checked ? ` (checked ${esc(d.checked)}` + (d.source ? `, <a href="${esc(d.source)}" target="_blank" rel="noopener">Azure price list</a>` : '') + ')' : ''}, in ${esc(cur)}. ${d.notes.map(esc).join(' ')}`,
     'Each answer is usually several model calls (one per tool round). Output includes reasoning tokens. Logged since '
       + (d.since ? esc(new Date(d.since).toLocaleDateString('en-GB')) : 'now') + ' in usage.jsonl on this computer.',
   ].filter(Boolean).map((x) => `<p>${x}</p>`).join('');

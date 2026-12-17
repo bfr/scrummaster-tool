@@ -1,137 +1,564 @@
 {
-  "_comment": "Prices for the app's Usage window, per 1 million tokens. \"deployments\" maps Azure deployment names to entries in \"models\" (a deployment not listed there is looked up by its own name; null = no price known, only tokens are shown). Edit this file when prices change; the app rereads it for every answer and when the Usage window opens.",
+  "_comment": "Prices for the app's Usage window, in EUR per 1 million tokens (Azure OpenAI standard pricing; flex, priority and batch prices are not used). \"deployments\" maps each Azure deployment name to an entry in \"models\"; pick the entry that matches how the deployment is deployed (Global, Data Zone or Regional SKU, see the Refresh models dialog) and, for models with a short/long price, the short-context one. A deployment not listed in \"deployments\" is looked up by its own name; null = no price known (only tokens are shown). The app rereads this file for every answer and when the Usage window opens.",
   "currency": "EUR",
-  "currency_note": "The price list did not state its currency; EUR is assumed (please confirm).",
-  "checked": "2026-12-10",
-  "price_note": "These are EU Data Zone prices. Global deployments (here gpt-4o) are usually a little cheaper, so their costs are slight overestimates.",
+  "checked": "2026-12-18",
+  "source": "https://azure.microsoft.com/en-us/pricing/details/azure-openai/#pricing",
+  "price_note": "Cache-write prices (some GPT-6 models) are not included: Azure does not report cache writes per call.",
   "deployments": {
-    "gpt-5.5": "gpt-5.5",
-    "gpt-5.1": "gpt-5.1",
-    "gpt-5": "gpt-5",
-    "gpt-5-mini": "gpt-5-mini",
-    "gpt-5-nano": "gpt-5-nano",
-    "gpt-4o": "gpt-4o-2024-11-20",
-    "gpt-6.1-sol": null
+    "gpt-4o": "gpt-4o-2024-11-20-global",
+    "gpt-5": "gpt-5-datazone",
+    "gpt-5-mini": "gpt-5-mini-datazone",
+    "gpt-5-nano": "gpt-5-nano-datazone",
+    "gpt-5.1": "gpt-5.1-datazone",
+    "gpt-5.5": "gpt-5.5-datazone",
+    "gpt-6.1-sol": "gpt-6.1-sol-short-global"
   },
   "models": {
-    "gpt-5.5": {
-      "name": "GPT-5.5",
-      "input": 4.84,
-      "cached_input": 0.49,
-      "output": 29.04,
-      "source": "Data Zone price list provided 2026-12-10"
+    "gpt-chat-latest-10142026-global": {
+      "name": "GPT-Chat Latest 10142026 Global",
+      "input": 4.56,
+      "cached_input": 0.46,
+      "output": 27.35
     },
-    "gpt-5.5-long": {
-      "name": "GPT-5.5 Long Context",
-      "input": 9.68,
-      "cached_input": 0.97,
-      "output": 43.56,
-      "source": "Data Zone price list provided 2026-12-10"
+    "gpt-chat-latest-10142026-datazone": {
+      "name": "GPT-Chat Latest 10142026",
+      "input": 5.02,
+      "cached_input": 0.51,
+      "output": 30.09
     },
-    "gpt-5.1": {
-      "name": "GPT-5.1",
-      "input": 1.21,
-      "cached_input": 0.13,
-      "output": 9.68,
-      "source": "Data Zone price list provided 2026-12-10"
+    "gpt-6.2-astra-short-global": {
+      "name": "GPT-6.2 Astra (short context) Global",
+      "input": 7.3,
+      "cached_input": 0.37,
+      "output": 36.47
     },
-    "gpt-5": {
-      "name": "GPT-5",
-      "input": 1.21,
-      "cached_input": 0.13,
-      "output": 9.68,
-      "source": "Data Zone price list provided 2026-12-10"
+    "gpt-6.2-astra-short-datazone": {
+      "name": "GPT-6.2 Astra (short context) Data Zone",
+      "input": 8.76,
+      "cached_input": 0.44,
+      "output": 43.76
     },
-    "gpt-5-mini": {
-      "name": "GPT-5-mini",
-      "input": 0.25,
+    "gpt-6.2-astra-long-global": {
+      "name": "GPT-6.2 Astra (long context) Global",
+      "input": 14.59,
+      "cached_input": 0.73,
+      "output": 54.7
+    },
+    "gpt-6.2-astra-long-datazone": {
+      "name": "GPT-6.2 Astra (long context) Data Zone",
+      "input": 17.51,
+      "cached_input": 0.88,
+      "output": 65.64
+    },
+    "gpt-6.2-sol-short-global": {
+      "name": "GPT-6.2 Sol (short context) Global",
+      "input": 1.83,
+      "cached_input": 0.1,
+      "output": 9.12
+    },
+    "gpt-6.2-sol-short-datazone": {
+      "name": "GPT-6.2 Sol (short context) Data Zone",
+      "input": 2.19,
+      "cached_input": 0.11,
+      "output": 10.94
+    },
+    "gpt-6.2-sol-long-global": {
+      "name": "GPT-6.2 Sol (long context) Global",
+      "input": 3.65,
+      "cached_input": 0.19,
+      "output": 13.68
+    },
+    "gpt-6.2-sol-long-datazone": {
+      "name": "GPT-6.2 Sol (long context) Data Zone",
+      "input": 4.38,
+      "cached_input": 0.22,
+      "output": 16.41
+    },
+    "gpt-6.1-sol-short-global": {
+      "name": "GPT-6.1 Sol (short context) Global",
+      "input": 1.83,
+      "cached_input": 0.1,
+      "output": 9.12
+    },
+    "gpt-6.1-sol-short-datazone": {
+      "name": "GPT-6.1 Sol (short context) Data Zone",
+      "input": 2.19,
+      "cached_input": 0.11,
+      "output": 10.94
+    },
+    "gpt-6.1-sol-long-global": {
+      "name": "GPT-6.1 Sol (long context) Global",
+      "input": 3.65,
+      "cached_input": 0.19,
+      "output": 13.68
+    },
+    "gpt-6.1-sol-long-datazone": {
+      "name": "GPT-6.1 Sol (long context) Data Zone",
+      "input": 4.38,
+      "cached_input": 0.22,
+      "output": 16.41
+    },
+    "gpt-6.1-terra-short-global": {
+      "name": "GPT-6.1 Terra Short Context Global",
+      "input": 0.92,
+      "cached_input": 0.05,
+      "output": 4.56
+    },
+    "gpt-6.1-terra-short-datazone": {
+      "name": "GPT-6.1 Terra Short Context Data Zone",
+      "input": 1.1,
+      "cached_input": 0.06,
+      "output": 5.47
+    },
+    "gpt-6.1-terra-long-global": {
+      "name": "GPT-6.1 Terra Long Context Global",
+      "input": 1.83,
+      "cached_input": 0.1,
+      "output": 6.84
+    },
+    "gpt-6.1-terra-long-datazone": {
+      "name": "GPT-6.1 Terra Long Context Data Zone",
+      "input": 2.19,
+      "cached_input": 0.11,
+      "output": 8.21
+    },
+    "gpt-6-astra-short-global": {
+      "name": "GPT-6 Astra (short context) Global",
+      "input": 9.12,
+      "cached_input": 0.92,
+      "output": 45.58
+    },
+    "gpt-6-astra-short-datazone": {
+      "name": "GPT-6 Astra (short context) Data Zone",
+      "input": 10.94,
+      "cached_input": 1.1,
+      "output": 54.7
+    },
+    "gpt-6-astra-long-global": {
+      "name": "GPT-6 Astra (long context) Global",
+      "input": 18.24,
+      "cached_input": 1.83,
+      "output": 68.37
+    },
+    "gpt-6-astra-long-datazone": {
+      "name": "GPT-6 Astra (long context) Data Zone",
+      "input": 21.88,
+      "cached_input": 2.19,
+      "output": 82.04
+    },
+    "gpt-6-sol-short-global": {
+      "name": "GPT-6 Sol (short context) Global",
+      "input": 1.824,
+      "cached_input": 0.183,
+      "output": 9.12
+    },
+    "gpt-6-sol-short-datazone": {
+      "name": "GPT-6 Sol (short context) Data Zone",
+      "input": 2.188,
+      "cached_input": 0.219,
+      "output": 10.94
+    },
+    "gpt-6-sol-long-global": {
+      "name": "GPT-6 Sol (long context) Global",
+      "input": 3.647,
+      "cached_input": 0.365,
+      "output": 13.68
+    },
+    "gpt-6-sol-long-datazone": {
+      "name": "GPT-6 Sol (long context) Data Zone",
+      "input": 4.376,
+      "cached_input": 0.438,
+      "output": 16.41
+    },
+    "gpt-6-luna-short-global": {
+      "name": "GPT-6 Luna (short context) Global",
+      "input": 0.092,
+      "cached_input": 0.01,
+      "output": 0.46
+    },
+    "gpt-6-luna-short-datazone": {
+      "name": "GPT-6 Luna (short context) Data Zone",
+      "input": 0.11,
+      "cached_input": 0.011,
+      "output": 0.55
+    },
+    "gpt-6-luna-long-global": {
+      "name": "GPT-6 Luna (long context) Global",
+      "input": 0.183,
+      "cached_input": 0.019,
+      "output": 0.69
+    },
+    "gpt-6-luna-long-datazone": {
+      "name": "GPT-6 Luna (long context) Data Zone",
+      "input": 0.219,
+      "cached_input": 0.022,
+      "output": 0.83
+    },
+    "gpt-5.6-sol-short-global": {
+      "name": "GPT-5.6-sol (short context) Global",
+      "input": 3.65,
+      "cached_input": 0.37,
+      "output": 18.24
+    },
+    "gpt-5.6-sol-short-datazone": {
+      "name": "GPT-5.6-sol (short context) Data Zone",
+      "input": 4.02,
+      "cached_input": 0.41,
+      "output": 20.06
+    },
+    "gpt-5.6-sol-long-global": {
+      "name": "GPT-5.6-sol (long context) Global",
+      "input": 7.3,
+      "cached_input": 0.73,
+      "output": 27.35
+    },
+    "gpt-5.6-sol-long-datazone": {
+      "name": "GPT-5.6-sol (long context) Data Zone",
+      "input": 8.03,
+      "cached_input": 0.81,
+      "output": 30.09
+    },
+    "gpt-5.6-terra-short-global": {
+      "name": "GPT-5.6-terra (short context) Global",
+      "input": 1.83,
+      "cached_input": 0.19,
+      "output": 10.94
+    },
+    "gpt-5.6-terra-short-datazone": {
+      "name": "GPT-5.6-terra (short context) Data Zone",
+      "input": 2.01,
+      "cached_input": 0.21,
+      "output": 12.04
+    },
+    "gpt-5.6-terra-long-global": {
+      "name": "GPT-5.6-terra (long context) Global",
+      "input": 3.65,
+      "cached_input": 0.37,
+      "output": 16.41
+    },
+    "gpt-5.6-terra-long-datazone": {
+      "name": "GPT-5.6-terra (long context) Data Zone",
+      "input": 4.02,
+      "cached_input": 0.41,
+      "output": 18.05
+    },
+    "gpt-5.6-luna-short-global": {
+      "name": "GPT-5.6-luna (short context) Global",
+      "input": 0.19,
+      "cached_input": 0.02,
+      "output": 1.1
+    },
+    "gpt-5.6-luna-short-datazone": {
+      "name": "GPT-5.6-luna (short context) Data Zone",
+      "input": 0.21,
       "cached_input": 0.03,
-      "output": 1.94,
-      "source": "Data Zone price list provided 2026-12-10"
+      "output": 1.21
     },
-    "gpt-5-nano": {
-      "name": "GPT-5-nano",
+    "gpt-5.6-luna-long-global": {
+      "name": "GPT-5.6-luna (long context) Global",
+      "input": 0.37,
+      "cached_input": 0.04,
+      "output": 1.65
+    },
+    "gpt-5.6-luna-long-datazone": {
+      "name": "GPT-5.6-luna (long context) Data Zone",
+      "input": 0.41,
+      "cached_input": 0.05,
+      "output": 1.81
+    },
+    "gpt-5.5-global": {
+      "name": "GPT-5.5 Global",
+      "input": 4.56,
+      "cached_input": 0.46,
+      "output": 27.35
+    },
+    "gpt-5.5-datazone": {
+      "name": "GPT-5.5 Data Zone",
+      "input": 5.02,
+      "cached_input": 0.51,
+      "output": 30.09
+    },
+    "gpt-5.5-long-global": {
+      "name": "GPT-5.5 Long Context Global",
+      "input": 9.12,
+      "cached_input": 0.92,
+      "output": 41.02
+    },
+    "gpt-5.5-long-datazone": {
+      "name": "GPT-5.5 Long Context Data Zone",
+      "input": 10.03,
+      "cached_input": 1.01,
+      "output": 45.13
+    },
+    "gpt-5.4-global": {
+      "name": "GPT-5.4 (<272k context length) Global",
+      "input": 2.28,
+      "cached_input": 0.23,
+      "output": 13.68
+    },
+    "gpt-5.4-datazone": {
+      "name": "GPT-5.4 (<272k context length) Data Zone",
+      "input": 2.51,
+      "cached_input": 0.26,
+      "output": 15.05
+    },
+    "gpt-5.4-long-global": {
+      "name": "GPT-5.4 (>272k context length) Global",
+      "input": 4.56,
+      "cached_input": 0.46,
+      "output": 20.51
+    },
+    "gpt-5.4-pro-global": {
+      "name": "GPT-5.4 Pro (<272k context length) Global",
+      "input": 27.35,
+      "output": 164.08
+    },
+    "gpt-5.4-pro-long-global": {
+      "name": "GPT-5.4 Pro (>272k context length) Global",
+      "input": 54.7,
+      "output": 246.12
+    },
+    "gpt-5.4-mini-global": {
+      "name": "GPT-5.4 mini Global",
+      "input": 0.69,
+      "cached_input": 0.07,
+      "output": 4.11
+    },
+    "gpt-5.4-mini-datazone": {
+      "name": "GPT-5.4 mini Data Zone",
+      "input": 0.76,
+      "cached_input": 0.08,
+      "output": 4.52
+    },
+    "gpt-5.4-nano-global": {
+      "name": "GPT-5.4 nano Global",
+      "input": 0.19,
+      "cached_input": 0.02,
+      "output": 1.14
+    },
+    "gpt-5.3-chat-global": {
+      "name": "GPT-5.3 Chat Global",
+      "input": 1.6,
+      "cached_input": 0.16,
+      "output": 12.77
+    },
+    "gpt-5.2-global": {
+      "name": "GPT-5.2 Global",
+      "input": 1.6,
+      "cached_input": 0.16,
+      "output": 12.77
+    },
+    "gpt-5.2-datazone": {
+      "name": "GPT-5.2 Data Zone",
+      "input": 1.76,
+      "cached_input": 0.18,
+      "output": 14.04
+    },
+    "gpt-5.2-chat-global": {
+      "name": "GPT-5.2-chat latest Global",
+      "input": 1.6,
+      "cached_input": 0.16,
+      "output": 12.77
+    },
+    "gpt-5.2-chat-datazone": {
+      "name": "GPT-5.2-chat Data Zone",
+      "input": 1.76,
+      "cached_input": 0.18,
+      "output": 14.04
+    },
+    "gpt-5.1-global": {
+      "name": "GPT-5.1 Global",
+      "input": 1.14,
+      "cached_input": 0.12,
+      "output": 9.12
+    },
+    "gpt-5.1-datazone": {
+      "name": "GPT-5.1 Data Zone",
+      "input": 1.26,
+      "cached_input": 0.13,
+      "output": 10.03
+    },
+    "gpt-5.1-chat-global": {
+      "name": "GPT-5.1-chat Global",
+      "input": 1.14,
+      "cached_input": 0.12,
+      "output": 9.12
+    },
+    "gpt-5-global": {
+      "name": "GPT-5 2025-08-07 Global",
+      "input": 1.14,
+      "cached_input": 0.12,
+      "output": 9.12
+    },
+    "gpt-5-datazone": {
+      "name": "GPT-5 Data Zone",
+      "input": 1.26,
+      "cached_input": 0.13,
+      "output": 10.03
+    },
+    "gpt-5-pro-global": {
+      "name": "GPT-5 Pro Global",
+      "input": 13.68,
+      "output": 109.39
+    },
+    "gpt-5-mini-global": {
+      "name": "GPT-5-mini Global",
+      "input": 0.23,
+      "cached_input": 0.03,
+      "output": 1.83
+    },
+    "gpt-5-mini-datazone": {
+      "name": "GPT-5-mini Data Zone",
+      "input": 0.26,
+      "cached_input": 0.03,
+      "output": 2.01
+    },
+    "gpt-5-nano-global": {
+      "name": "GPT-5-nano Global",
       "input": 0.05,
       "cached_input": 0.01,
-      "output": 0.39,
-      "source": "Data Zone price list provided 2026-12-10"
+      "output": 0.37
     },
-    "gpt-4o-2024-11-20": {
-      "name": "GPT-4o 2024-11-20",
-      "input": 2.41993,
-      "cached_input": 1.21,
-      "output": 9.6797,
-      "source": "Data Zone price list provided 2026-12-10"
+    "gpt-5-nano-datazone": {
+      "name": "GPT-5-nano Data Zone",
+      "input": 0.06,
+      "cached_input": 0.01,
+      "output": 0.41
     },
-    "gpt-6-sol-short": {
-      "name": "GPT-6 Sol (short)",
-      "input": 2.112,
-      "cached_input": 0.212,
-      "output": 10.56,
-      "source": "Data Zone price list provided 2026-12-10"
+    "gpt-5-chat-global": {
+      "name": "GPT-5 chat Global",
+      "input": 1.14,
+      "cached_input": 0.12,
+      "output": 9.12
     },
-    "gpt-6-sol-long": {
-      "name": "GPT-6 Sol (long)",
-      "input": 4.224,
-      "cached_input": 0.423,
-      "output": 15.84,
-      "source": "Data Zone price list provided 2026-12-10"
+    "gpt-4.1-global": {
+      "name": "GPT-4.1-2025-04-14 Global",
+      "input": 1.83,
+      "cached_input": 0.46,
+      "output": 7.3
     },
-    "gpt-5.4-short": {
-      "name": "GPT-5.4 (<272k)",
-      "input": 2.42,
-      "cached_input": 0.25,
-      "output": 14.52,
-      "source": "Data Zone price list provided 2026-12-10"
+    "gpt-4.1-datazone": {
+      "name": "GPT-4.1-2025-04-14 Data Zone",
+      "input": 2.01,
+      "cached_input": 0.51,
+      "output": 8.03
     },
-    "gpt-5.4-mini": {
-      "name": "GPT-5.4 mini",
-      "input": 0.73,
-      "cached_input": 0.08,
-      "output": 4.36,
-      "source": "Data Zone price list provided 2026-12-10"
+    "gpt-4.1-regional": {
+      "name": "GPT-4.1-2025-04-14 Regional",
+      "input": 2.21,
+      "cached_input": 0.56,
+      "output": 8.83
     },
-    "gpt-5.2": {
-      "name": "GPT-5.2",
-      "input": 1.7,
-      "cached_input": 0.17,
-      "output": 13.56,
-      "source": "Data Zone price list provided 2026-12-10"
-    },
-    "gpt-4.1": {
-      "name": "GPT-4.1",
-      "input": 1.94,
-      "cached_input": 0.49,
-      "output": 7.75,
-      "source": "Data Zone price list provided 2026-12-10"
-    },
-    "gpt-4.1-mini": {
-      "name": "GPT-4.1-mini",
-      "input": 0.39,
+    "gpt-4.1-mini-global": {
+      "name": "GPT-4.1-mini-2025-04-14 Global",
+      "input": 0.37,
       "cached_input": 0.1,
-      "output": 1.55,
-      "source": "Data Zone price list provided 2026-12-10"
+      "output": 1.46
     },
-    "gpt-4.1-nano": {
-      "name": "GPT-4.1-nano",
+    "gpt-4.1-mini-datazone": {
+      "name": "GPT-4.1-mini-2025-04-14 Data Zone",
+      "input": 0.41,
+      "cached_input": 0.11,
+      "output": 1.61
+    },
+    "gpt-4.1-mini-regional": {
+      "name": "GPT-4.1-mini-2025-04-14 Regional",
+      "input": 0.45,
+      "cached_input": 0.12,
+      "output": 1.77
+    },
+    "gpt-4.1-nano-global": {
+      "name": "GPT-4.1-nano-2025-04-14 Global",
       "input": 0.1,
       "cached_input": 0.03,
-      "output": 0.39,
-      "source": "Data Zone price list provided 2026-12-10"
+      "output": 0.37
     },
-    "o3-2025-04-16": {
-      "name": "o3 2025-04-16",
-      "input": 1.94,
-      "cached_input": 0.49,
-      "output": 7.75,
-      "source": "Data Zone price list provided 2026-12-10"
+    "gpt-4.1-nano-datazone": {
+      "name": "GPT-4.1-nano-2025-04-14 Data Zone",
+      "input": 0.11,
+      "cached_input": 0.03,
+      "output": 0.41
     },
-    "o4-mini-2025-04-16": {
-      "name": "o4-mini 2025-04-16",
-      "input": 1.07,
-      "cached_input": 0.27,
-      "output": 4.26,
-      "source": "Data Zone price list provided 2026-12-10"
+    "gpt-4.1-nano-regional": {
+      "name": "GPT-4.1-nano-2025-04-14 Regional",
+      "input": 0.12,
+      "cached_input": 0.03,
+      "output": 0.45
+    },
+    "gpt-4.5-preview-global": {
+      "name": "GPT-4.5-Preview-2025-02-27 Global",
+      "input": 68.37,
+      "cached_input": 34.19,
+      "output": 136.74
+    },
+    "gpt-4o-2024-11-20-global": {
+      "name": "GPT-4o-2024-1120 Global",
+      "input": 2.27884,
+      "cached_input": 1.1395,
+      "output": 9.1154
+    },
+    "gpt-4o-2024-11-20-datazone": {
+      "name": "GPT-4o-2024-1120 US/EU – Data Zones",
+      "input": 2.50673,
+      "cached_input": 1.2534,
+      "output": 10.0269
+    },
+    "gpt-4o-2024-11-20-regional": {
+      "name": "GPT-4o-2024-1120 Regional",
+      "input": 2.7574,
+      "cached_input": 1.3792,
+      "output": 11.0296
+    },
+    "gpt-4o-2024-08-06-global": {
+      "name": "GPT-4o-2024-08-06 Global",
+      "input": 2.27884,
+      "cached_input": 1.1395,
+      "output": 9.1154
+    },
+    "gpt-4o-2024-08-06-datazone": {
+      "name": "GPT-4o-2024-08-06 US/EU – Data Zones",
+      "input": 2.50673,
+      "cached_input": 1.2534,
+      "output": 10.0269
+    },
+    "gpt-4o-2024-08-06-regional": {
+      "name": "GPT-4o-2024-08-06 Regional",
+      "input": 2.50673,
+      "cached_input": 1.3792,
+      "output": 10.0269
+    },
+    "gpt-4o-2024-05-13-global": {
+      "name": "GPT-4o-2024-0513 Global",
+      "input": 4.55768,
+      "output": 13.6731
+    },
+    "gpt-4o-2024-05-13-datazone": {
+      "name": "GPT-4o-2024-0513 US/EU – Data Zones",
+      "input": 5.01345,
+      "output": 15.0404
+    },
+    "gpt-4o-2024-05-13-regional": {
+      "name": "GPT-4o-2024-0513 Regional",
+      "input": 5.51479,
+      "output": 16.5444
+    },
+    "gpt-4o-mini-global": {
+      "name": "GPT-4o-mini-0718 Global",
+      "input": 0.13674,
+      "cached_input": 0.0684,
+      "output": 0.547
+    },
+    "gpt-4o-mini-datazone": {
+      "name": "GPT-4o-mini-0718 US/EU – Data Zones",
+      "input": 0.15041,
+      "cached_input": 0.0757,
+      "output": 0.6017
+    },
+    "gpt-4o-mini-regional": {
+      "name": "GPT-4o-mini-0718 Regional",
+      "input": 0.15041,
+      "cached_input": 0.083,
+      "output": 0.6017
     }
   }
 }

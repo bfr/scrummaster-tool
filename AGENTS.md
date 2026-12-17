@@ -202,9 +202,11 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
   `cached_input`, `output`; `deployments` maps deployment names to price entries, `null` = no price), so a corrected price also fixes past
   costs. Cached tokens are part of input and billed at `cached_input`; reasoning tokens are part of output. The file is reread for every
   answer and when the Usage window opens (no restart). The UI: header button → `#usageDlg` (`openUsage()`/`renderUsage()`, today / this
-  month / all time, per deployment and total) and the cost at the end of each answer's token line. Prices are the EU Data Zone list in
-  EUR (currency not stated in the source list, assumed EUR); global deployments are slightly overestimated. When prices change, update
+  month / all time, per deployment and total) and the cost at the end of each answer's token line. Prices are Azure's EUR list
+  (https://azure.microsoft.com/en-us/pricing/details/azure-openai/#pricing), standard tier, with separate Global and Data Zone entries;
+  `deployments` maps each deployment to the entry matching its SKU (see the Refresh models dialog). When prices change, update
   `model-prices.json` and its `checked` date; a new deployment needs an entry in `deployments` (otherwise it shows "no price").
+  The user keeps the full list (all tiers) outside this repo in `../azure-openai-prices/` (txt as copied + JSON + `parse-prices.mjs`).
 - **Errors/retries:** 429/5xx/network failures are retried 3× with backoff; other Azure errors surface in the UI as `Azure <status>: <message>`.
   Diagnose 401/403 → key; 404 → deployment name/endpoint; 400 → model capabilities; 429 → quota.
 - Never log keys or full prompts.

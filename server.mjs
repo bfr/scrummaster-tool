@@ -220,7 +220,8 @@ async function usageReport() {
     return { models, total, unpriced: models.filter((m) => !m.priced).map((m) => m.model) };
   };
   return {
-    currency: prices.currency, checked: prices.checked || null, notes: [prices.currency_note, prices.price_note].filter(Boolean),
+    currency: prices.currency, checked: prices.checked || null, source: /^https:\/\//.test(prices.source || '') ? prices.source : null,
+    notes: [prices.currency_note, prices.price_note].filter(Boolean),
     since, periods: { today: summary(periods.today), month: summary(periods.month), all: summary(periods.all) },
   };
 }
