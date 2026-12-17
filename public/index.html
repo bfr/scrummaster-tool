@@ -95,6 +95,12 @@
   .opt small { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
   .dlg-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
   .muted { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  #toolsBox summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; }
+  #toolsBox summary::-webkit-details-marker { display: none; }
+  #toolsBox summary::before { content: '▸'; font-size: 11px; color: var(--muted); transition: transform .15s; }
+  #toolsBox[open] summary::before { transform: rotate(90deg); }
+  #toolsBox summary h3 { margin: 0; } #toolsBox[open] summary { margin-bottom: 10px; }
+  #toolsBox summary:hover h3 { color: var(--text); }
   .tools-list { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 5px; }
   .tools-list span { background: var(--panel2); border: 1px solid var(--border); border-radius: 6px; padding: 2px 7px; font-family: ui-monospace, Menlo, monospace; }
   main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
@@ -287,8 +293,11 @@
       <div class="presets" id="presets"></div>
     </section>
     <section>
-      <h3>Tools available</h3>
-      <div class="tools-list" id="tools"></div>
+      <!-- Collapsed by default; open/closed is remembered in this browser (scrummaster.toolsOpen). -->
+      <details id="toolsBox">
+        <summary><h3>Tools available <span id="toolsCount"></span></h3></summary>
+        <div class="tools-list" id="tools"></div>
+      </details>
     </section>
   </aside>
   <main>
@@ -773,6 +782,11 @@ input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey)
 input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 200) + 'px'; });
 $('clear').onclick = () => { if (busy) return; history = []; showEmpty(); };
 // Ticket field: Search (or Enter) opens the "Find a ticket" pop-up with what was typed; an exact key comes first, so Enter again opens it.
+$('toolsBox').open = localStorage.getItem('scrummaster.toolsOpen') === 'on';
+$('toolsBox').addEventListener('toggle', () => {
+  localStorage.setItem('scrummaster.toolsOpen', $('toolsBox').open ? 'on' : 'off');
+  if ($('toolsBox').open) $('toolsBox').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); // it sits at the bottom of the sidebar
+});
 const searchTickets = () => openPicker('ticket', $('ticketId').value.trim());
 $('ticketSearch').onclick = searchTickets;
 $('ticketId').addEventListener('keydown', (e) => { if (e.key === 'Enter') searchTickets(); });
@@ -1039,6 +1053,7 @@ async function refreshMcpStatus() {
   $('mcpText').textContent = status.mcp.connected ? `MCP · ${tools.tools.length} tools${status.mcp.readOnly ? ' (read-only)' : ''}` : 'MCP offline';
   $('mcpText').title = status.mcp.error || '';
   $('mcpText').parentElement.title = 'Atlassian MCP: ' + $('mcpText').textContent + (status.mcp.error ? ' – ' + status.mcp.error : '');
+  $('toolsCount').textContent = `(${tools.tools.length})`;
   $('tools').innerHTML = tools.tools.map((t) => `<span title="${esc(t.description || '')}">${esc(t.name)}</span>`).join('');
   const banner = (t) => { $('banner').textContent = t; $('banner').style.display = 'block'; };
   if (!status.azureConfigured) banner('Azure is not configured — set AOAI_BASE_URL and AZURE_API_KEY in .env.');
