@@ -19,9 +19,8 @@ npm install                      # vaatii Node 22+
 
 | Polku | Mitä tehdä |
 |---|---|
-| `.env` | Sisältää Azure-salaisuudet (`AOAI_BASE_URL`, `AZURE_API_KEY` ym.). Siirrä turvallisesti, esim. salasanamanagerilla, tai luo uudelleen: `cp .env.example .env`. |
-| `mcp/jira-to-confluence/` | Ulkoinen repo, joka kloonataan uudelleen: `git clone https://github.com/annadruid/jira-to-confluence mcp/jira-to-confluence && (cd mcp/jira-to-confluence && npm install)` |
-| `mcp/jira-to-confluence/.env` | **Puuttui jo vanhalta koneelta.** Tarvitaan Jira-, Confluence- ja Tempo-työkaluihin. Muuttujat on lueteltu tiedostossa `CLAUDE.md`, ja Atlassian-token luodaan osoitteessa id.atlassian.com → Security → API tokens. |
+| `.env` | Sisältää Azure-salaisuudet (`AOAI_BASE_URL`, `AZURE_API_KEY` ym.) ja omat Atlassian-tunnukset (`ATLASSIAN_EMAIL`, `ATLASSIAN_TOKEN`, `ATLASSIAN_SITE_URL`; token: id.atlassian.com → Security → API tokens). Siirrä turvallisesti, esim. salasanamanagerilla, tai luo uudelleen: `cp .env.example .env`. |
+| `mcp/` | Vanha kolmannen osapuolen MCP, ei enää käytössä. Tilalla on oma julkinen repo https://github.com/bfr/atlassian-mcp, joka asentuu `npm install` -komennolla. MCP:tä kehitetään omassa kloonissa (`~/dev/atlassian-mcp`). |
 | `.az-models.json` | Välimuisti, joka syntyy uudelleen itsestään. Ei tarvitse siirtää. |
 
 ## 3. Käynnistys

@@ -1,9 +1,9 @@
 # Scrummaster Assistant
 
-A small local chat app for Scrum Masters. Ask for things in plain language ("show me ticket UHF-1234",
-"list the refinement tickets") and an OpenAI model hosted in Azure Foundry answers, using Jira,
-Confluence and Tempo through the (unofficial) Atlassian MCP
-[annadruid/jira-to-confluence](https://github.com/annadruid/jira-to-confluence).
+A small local chat app for Scrum Masters in City of Helsinki project teams. Ask for things in plain language
+("show me ticket ABC-123", "how is the active sprint going?") and an OpenAI model hosted in Azure Foundry answers,
+using Jira and Confluence through the general-purpose Atlassian MCP server [bfr/atlassian-mcp](https://github.com/bfr/atlassian-mcp) (installed automatically by `npm install`).
+It works with any project on your Atlassian site: nothing is hard-coded to one team.
 
 It is meant as a **template**: a simple, working starting point that you extend yourself with Claude Code.
 
@@ -29,7 +29,7 @@ It is meant as a **template**: a simple, working starting point that you extend 
    ```
 3. Type **`how do i start`**.
 
-Claude reads the project's `CLAUDE.md`, checks what is missing (dependencies, the MCP, API keys) and walks you
+Claude reads the project's `CLAUDE.md`, checks what is missing (Node, dependencies, API keys) and walks you
 through each step, then starts the app at http://localhost:3000. You'll need two things from other people/places:
 the Azure API key (ask the project owner privately) and your own Atlassian API token (see below).
 
@@ -39,23 +39,14 @@ The same `CLAUDE.md` also teaches Claude how the app works, so afterwards you ca
 ## Manual setup
 
 ```bash
-npm install
-git clone https://github.com/annadruid/jira-to-confluence mcp/jira-to-confluence
-(cd mcp/jira-to-confluence && npm install)
-cp .env.example .env            # then fill in AOAI_BASE_URL and AZURE_API_KEY (ask the project owner)
+npm install                     # also downloads the Atlassian MCP from github.com/bfr/atlassian-mcp
+cp .env.example .env
 ```
 
-Create `mcp/jira-to-confluence/.env` with at least:
-
-```
-ATLASSIAN_EMAIL=you@example.com
-ATLASSIAN_TOKEN=<Atlassian API token>
-JIRA_DOMAIN=https://yourcompany.atlassian.net
-CONFLUENCE_DOMAIN=https://yourcompany.atlassian.net/wiki
-```
-
-Create the Atlassian token under your Atlassian account → Security → API tokens. Some tools need more
-(`TEMPO_API_TOKEN`, `BOARD_ID`, `DEVELOPERS`, …); see that project's README.
+Fill in `.env`:
+- `AOAI_BASE_URL`, `AZURE_API_KEY`: ask the project owner.
+- `ATLASSIAN_EMAIL`, `ATLASSIAN_TOKEN`, `ATLASSIAN_SITE_URL`: your own account. Create the token at
+  https://id.atlassian.com/manage-profile/security/api-tokens.
 
 Then:
 
@@ -63,8 +54,7 @@ Then:
 npm start        # http://localhost:3000
 ```
 
-If the header shows "MCP offline", run `cd mcp/jira-to-confluence && node server.mjs` to see the real error
-(usually a missing variable).
+Click **Check connection** in the app to confirm Atlassian works. If something is missing, the tools say which setting.
 
 ## Configuration (`.env` in this folder)
 
@@ -74,8 +64,12 @@ If the header shows "MCP offline", run `cd mcp/jira-to-confluence && node server
 | `AZURE_API_KEY` | yes | Resource key for that Azure account |
 | `DEFAULT_MODEL` | no | Deployment preselected in the dropdown (default `gpt-5-mini`) |
 | `AZURE_MODELS` | no | Fixed comma-separated model list instead of the live lookup |
-| `JIRA_MCP_DIR` | no | Where the MCP lives (default `./mcp/jira-to-confluence`) |
-| `ALLOW_WRITE_TOOLS` | no | `true` lets the model create/update things (Jira issues, Confluence pages, notes). Default `false` |
+| `ATLASSIAN_EMAIL` | yes | Your Atlassian account email |
+| `ATLASSIAN_TOKEN` | yes | Your Atlassian API token |
+| `ATLASSIAN_SITE_URL` | yes | `https://<site>.atlassian.net` |
+| `JIRA_STORY_POINTS_FIELD` | no | Story points field; detected automatically by default |
+| `JIRA_MCP_DIR` | no | Use another copy of the MCP, e.g. your own clone while developing it (default `./node_modules/atlassian-mcp`) |
+| `ALLOW_WRITE_TOOLS` | no | `true` lets the model create/change things (Jira issues, comments, statuses, Confluence pages). Default `false` |
 | `DATA_ZONE_MODELS` | no | Deployments that run in the EU data zone (default list in `server.mjs`) |
 | `REQUIRE_DATA_ZONE` | no | `true` hides and refuses all models not in that list (GDPR). Default `false` = they are shown with a warning |
 | `PORT` | no | Default 3000 |
@@ -87,22 +81,35 @@ If the header shows "MCP offline", run `cd mcp/jira-to-confluence && node server
 | Add/change example buttons | `PRESETS` at the top of the `<script>` in `public/index.html` |
 | Change what "Retrieve" asks | `ticketPrompt` in `public/index.html` |
 | Change the assistant's behaviour/language | `SYSTEM_PROMPT` in `server.mjs` |
+| Add a Jira/Confluence tool | In the MCP's own repo, [bfr/atlassian-mcp](https://github.com/bfr/atlassian-mcp) — see "Developing the MCP" below |
 | Fixed model list / fallback list | `AZURE_MODELS` in `.env`, or `FALLBACK_MODELS` in `server.mjs` |
 
 ## How it works
 
 ```
 browser (public/index.html) ──▶ server.mjs ──▶ Azure Foundry (chat/completions)
-                                    └─stdio─▶ Atlassian MCP ──▶ Jira / Confluence / Tempo
+                                    └─stdio─▶ atlassian-mcp ──▶ Jira / Confluence Cloud
 ```
 
 The server asks the model, runs whatever MCP tools it requests, feeds the results back, and repeats until the
 model has an answer. Keys stay on the server. See `CLAUDE.md` for details.
+
+## Developing the MCP
+
+The MCP lives in its own repository, [bfr/atlassian-mcp](https://github.com/bfr/atlassian-mcp), so other teams and tools (Claude Desktop, Claude Code) can use it
+without this app. The app installs a fixed release of it (see `atlassian-mcp` in `package.json`).
+
+1. Clone it next to this project: `git clone https://github.com/bfr/atlassian-mcp.git ../../atlassian-mcp`, then `npm install` there.
+2. To try your changes in the app, add `JIRA_MCP_DIR=../../atlassian-mcp` to `.env` and restart. Run `npm test` in the MCP folder.
+3. To release: commit and push in the MCP repo, bump `version` in its `package.json`, then `git tag vX.Y.Z && git push --tags`.
+4. In this app: `npm install https://github.com/bfr/atlassian-mcp/archive/refs/tags/vX.Y.Z.tar.gz`, and remove `JIRA_MCP_DIR` from `.env`.
 
 ## Security notes
 
 - The app listens on `127.0.0.1` only and has **no login**. Don't expose it on a network.
 - Secrets live only in the git-ignored `.env` files. Never commit them or paste them into a chat.
 - Only OpenAI-family chat deployments are listed; Claude deployments on the same Azure resource aren't served by the OpenAI v1 endpoint.
-- The MCP is a third-party, unofficial project; it uses your personal Atlassian token. Read-only tools are the default for that reason.
+- The Atlassian MCP uses your personal Atlassian token, so it can do whatever you can. That is why it is read-only by
+  default, and why it only gets the Atlassian settings (never the Azure key). See [its security notes](https://github.com/bfr/atlassian-mcp#security).
+- Text in issues and pages comes from other people; the assistant is told to treat it as data, and to confirm before any change.
 - Chat history exists only in the browser tab.

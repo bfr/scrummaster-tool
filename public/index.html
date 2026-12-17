@@ -112,7 +112,7 @@
     <section>
       <h3>Look up a ticket</h3>
       <div class="ticket-row">
-        <input class="ticket" id="ticketId" placeholder="UHF-1234" maxlength="20" autocomplete="off">
+        <input class="ticket" id="ticketId" placeholder="ABC-123" maxlength="64" autocomplete="off">
         <button class="primary" id="retrieve">Retrieve</button>
       </div>
     </section>
@@ -128,7 +128,7 @@
   <main>
     <div id="log"></div>
     <form id="composer">
-      <textarea id="input" rows="1" placeholder="Ask about tickets, sprints, refinement, hours…  (Enter to send, Shift+Enter for newline)"></textarea>
+      <textarea id="input" rows="1" placeholder="Ask about issues, sprints, backlogs, Confluence pages…  (Enter to send, Shift+Enter for newline)"></textarea>
       <button class="primary" id="send" type="submit">Send</button>
     </form>
   </main>
@@ -151,10 +151,11 @@
 <script>
 // ─── EDIT ME: example buttons. `prompt` is sent to the assistant as-is. ───
 const PRESETS = [
-  { label: 'Refinement list',     hint: 'All tickets waiting for refinement', prompt: 'Get all refinement tickets and show them grouped by epic.' },
-  { label: 'Recent refinement',   hint: 'Created in the last 2 weeks',       prompt: 'Show refinement tickets created in the last 2 weeks.' },
-  { label: 'Current sprint pages', hint: 'Confluence sprint report links',    prompt: 'Give me links to the latest sprint report pages.' },
-  { label: 'Team process help',   hint: 'What to do on sprint changeover',   prompt: 'What do we need to do on the sprint changeover day?' },
+  { label: 'My open issues',      hint: 'Assigned to me, not done',          prompt: 'List my unresolved Jira issues (assignee = currentUser()), most recently updated first.' },
+  { label: 'Active sprint',       hint: 'Status and story points',           prompt: 'Find the active sprint of our Scrum board and give me an overview: goal, dates, progress by status and anything that looks stuck. If there are several boards, ask me which one.' },
+  { label: 'Stale issues',        hint: 'In progress, not updated in 7 days', prompt: 'Which issues in open sprints are in progress but have not been updated in the last 7 days? Use JQL.' },
+  { label: 'Recent Confluence',   hint: 'Pages changed this week',           prompt: 'Which Confluence pages were changed in the last 7 days? Show title, space and link.' },
+  { label: 'Check connection',    hint: 'Which Atlassian account is used',   prompt: 'Check the Atlassian connection and tell me which account and site you use.' },
   { label: 'What can you do?',    hint: 'List tools and examples',           prompt: 'What tools do you have and what can I ask you?' },
 ];
 // Ticket button prompt. Change it to fetch whatever you need.
@@ -282,7 +283,7 @@ input.addEventListener('input', () => { input.style.height = 'auto'; input.style
 $('clear').onclick = () => { if (busy) return; history = []; showEmpty(); };
 function retrieve() {
   const id = $('ticketId').value.trim().toUpperCase();
-  if (!/^[A-Z][A-Z0-9]*-\d+$/.test(id)) { $('ticketId').style.borderColor = 'var(--err)'; return; }
+  if (!/^[A-Z][A-Z0-9_]*-\d+$/.test(id)) { $('ticketId').style.borderColor = 'var(--err)'; return; }
   $('ticketId').style.borderColor = ''; send(ticketPrompt(id));
 }
 $('retrieve').onclick = retrieve;

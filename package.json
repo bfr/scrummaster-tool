@@ -3,8 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Chat GUI for scrum masters: Azure Foundry OpenAI models + Atlassian MCP tools",
-  "scripts": { "start": "node server.mjs", "dev": "node --watch server.mjs" },
-  "engines": { "node": ">=22" },
-  "dependencies": { "@modelcontextprotocol/sdk": "^1.29.0", "dotenv": "^17.2.3" }
+  "description": "Chat GUI for scrum masters: Azure Foundry OpenAI models + Jira/Confluence via atlassian-mcp",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "atlassian-mcp": "https://github.com/bfr/atlassian-mcp/archive/refs/tags/v1.0.0.tar.gz",
+    "dotenv": "^17.2.3"
+  }
 }
