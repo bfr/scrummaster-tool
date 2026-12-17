@@ -229,7 +229,8 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
   copy-friendly plain text (`plainText()`). Answers keep their raw text in `data-raw`, so toggling re-renders them.
 - **Choice buttons under answers:** `SYSTEM_PROMPT` asks the model to end option questions with a `[[choices]] … [[/choices]]`
   block (`- short label :: full request`, the options themselves stay in the text); `splitChoices()`/`addChoices()` in
-  `public/index.html` hide the block and show each line as a button with the label that sends the full request.
+  `public/index.html` hide the block and show each line as a button with the label that sends the full request. The buttons sit
+  inside the answer box under a "Next steps" line (`.choices` CSS); `renderAnswer()` keeps them when the answer is re-rendered.
   The prompt asks for 1-4 follow-ups after every answer; a single yes/no question gets `Yes :: <request>` and `No :: -`
   (a `-` request only closes the buttons).
 - **A new input in the sidebar (e.g. sprint ID, date range):** add the HTML in `<aside>`, a small JS handler that builds a prompt string and calls `send(prompt)`. The model figures out which tool to call from the MCP tool descriptions.
