@@ -145,7 +145,6 @@
   .ghost { background: none; border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; cursor: pointer; color: var(--muted); }
   .ghost:hover { color: var(--text); border-color: var(--accent); }
   #banner { display: none; background: var(--panel2); color: color-mix(in srgb, var(--warn) 55%, var(--text)); border-bottom: 2px solid var(--warn); padding: 8px 20px; font-size: 13px; }
-  @media (max-width: 800px) { aside { display: none; } }
 
   /* ── Contrast and accents (kept together so the look is easy to tune) ── */
   header { background: var(--side); border-bottom: 1px solid var(--border); box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 35%, transparent); position: relative; z-index: 2; }
@@ -167,7 +166,32 @@
   .picklist li { background: var(--panel2); }
   dialog { background: var(--side); }
   .tools-list span { background: var(--panel); }
-  @media (prefers-color-scheme: light) { .msg blockquote { color: var(--text); } } /* coloured text turns muddy on white; the edge carries the colour */
+  @media (prefers-color-scheme: light) { .msg blockquote { color: var(--text); } }
+
+  /* ── Widths and small screens ── */
+  /* Answers use the available width (up to --chat-max); "anywhere" word-breaking squeezed table columns and split words. */
+  :root { --chat-max: 1200px; }
+  .msg { overflow-wrap: break-word; }
+  .msg.assistant, .choices, details.tool, .approval { max-width: min(var(--chat-max), 100%); }
+  .msg.user { max-width: min(760px, 85%); }
+  .msg th { white-space: nowrap; }
+  .msg td { overflow-wrap: normal; min-width: 4ch; }
+  .msg td:first-child, .msg td a, .msg td code { white-space: nowrap; } /* keys like UHF-13665 stay on one line */
+  @media (max-width: 1250px) { header { gap: 12px; } #mcpText { display: none; } } /* the coloured dot stays; hover shows the text */
+  @media (max-width: 1000px) { aside { width: 230px; padding: 14px; } #log { padding: 18px; } }
+  @media (max-width: 720px) {
+    /* Phone / narrow window: sidebar on top (board, ticket, quick tasks as a sideways-scrolling row), chat below. */
+    header { padding: 8px 12px; gap: 8px; } .brand { font-size: 15px; flex-basis: 100%; }
+    label.ctl { font-size: 0; gap: 0; } label.ctl select { font-size: 13px; } /* drop the MODEL / REASONING words, keep the menus */
+    .layout { flex-direction: column; }
+    aside { flex: none; width: auto; max-height: 42vh; padding: 12px; gap: 12px; border-right: 0; border-bottom: 1px solid var(--border); }
+    aside section:has(#tools) { display: none; }
+    .presets { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+    .preset { flex: none; width: 170px; }
+    #log { padding: 12px; } form#composer { padding: 6px 12px 12px; } .answer-opts { padding: 6px 12px 0; }
+    .msg.user { max-width: 92%; }
+    .kanban { grid-auto-columns: minmax(150px, 1fr); }
+  } /* coloured text turns muddy on white; the edge carries the colour */
 </style>
 </head>
 <body>
@@ -682,6 +706,7 @@ async function init() {
   $('mcpDot').className = 'dot ' + (status.mcp.connected ? 'ok' : 'bad');
   $('mcpText').textContent = status.mcp.connected ? `MCP · ${tools.tools.length} tools${status.mcp.readOnly ? ' (read-only)' : ''}` : 'MCP offline';
   $('mcpText').title = status.mcp.error || '';
+  $('mcpText').parentElement.title = 'Atlassian MCP: ' + $('mcpText').textContent + (status.mcp.error ? ' – ' + status.mcp.error : '');
   $('tools').innerHTML = tools.tools.map((t) => `<span title="${esc(t.description || '')}">${esc(t.name)}</span>`).join('');
   const banner = (t) => { $('banner').textContent = t; $('banner').style.display = 'block'; };
   if (!status.azureConfigured) banner('Azure is not configured — set AOAI_BASE_URL and AZURE_API_KEY in .env.');
