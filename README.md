@@ -9,7 +9,8 @@ It is meant as a **template**: a simple, working starting point that you extend 
 
 ## Features
 
-- Chat interface with styled answers: tables, a mini kanban board of statuses, progress bars and coloured warnings. Untick **Rich formatting** (above the message box) to see answers as plain text for copy-pasting into Jira, Confluence or Teams
+- Chat interface with styled answers: tables, a mini kanban board of statuses, progress bars and coloured warnings. Untick **Rich formatting** in ⚙ Settings to see answers as plain text for copy-pasting into Jira, Confluence or Teams
+- **⚙ Settings** (top right, remembered in your browser): rich formatting, answer language (same as question / Suomi / Svenska / English), follow-up buttons, tool-call box, remembering your model and reasoning level, light/dark theme, and *Show raw answers* for debugging
 - Tool calls are grouped in one collapsed box per question that shows how many calls were made and the latest one; open it to see each call and its raw output
 - When the assistant offers options ("Which would you prefer?"), they also appear as short buttons under the answer; click one to ask for it
 - Ask about Jira and Confluence in plain language (English or Finnish): issues and searches, a sprint's progress, the ranked
@@ -36,7 +37,8 @@ It is meant as a **template**: a simple, working starting point that you extend 
 3. Type **`how do i start`**.
 
 Claude reads the project's `CLAUDE.md`, checks what is missing (Node, dependencies, API keys) and walks you
-through each step, then starts the app at http://localhost:3000. You'll need two things from other people/places:
+through each step, asks which server settings you want (whether you can edit the AI's instructions and switch on Jira/Confluence
+changes in the app; saved in `settings.json`), then starts the app at http://localhost:3000. You'll need two things from other people/places:
 the Azure API key (ask the project owner privately) and your own Atlassian API token (see below).
 
 The same `CLAUDE.md` also teaches Claude how the app works, so afterwards you can simply ask it for features:
@@ -75,10 +77,19 @@ Click **Check connection** in the app to confirm Atlassian works. If something i
 | `ATLASSIAN_SITE_URL` | yes | `https://<site>.atlassian.net` |
 | `JIRA_STORY_POINTS_FIELD` | no | Story points field; detected automatically by default |
 | `JIRA_MCP_DIR` | no | Use another copy of the MCP, e.g. your own clone while developing it (default `./node_modules/atlassian-mcp`) |
-| `ALLOW_WRITE_TOOLS` | no | `true` lets the model create/change things (Jira issues, comments, statuses, Confluence pages). Default `false` |
+| `ALLOW_WRITE_TOOLS` | no | `true` lets the model create/change things (Jira issues, comments, statuses, Confluence pages). Default `false`. Can also be switched in ⚙ Settings if `settings.json` allows it |
 | `DATA_ZONE_MODELS` | no | Deployments that run in the EU data zone (default list in `server.mjs`) |
 | `REQUIRE_DATA_ZONE` | no | `true` hides and refuses all models not in that list (GDPR). Default `false` = they are shown with a warning |
 | `PORT` | no | Default 3000 |
+
+### Server settings in the app (`settings.json`)
+⚙ Settings → *Server* shows the **system prompt** and **Allow changes to Jira and Confluence**. Whether you can only see them or also change them is decided by `settings.json` in this folder (copy `settings.example.json`; restart after editing):
+
+```json
+{ "systemPrompt": "edit", "allowWriteTools": "view" }
+```
+
+Each value is `"edit"`, `"view"` (shown, read-only) or `"hidden"`. Without the file both are view-only. Changes made in the app are saved in `.local-settings.json`; *Reset to default* restores the built-in prompt.
 
 ## Customising
 

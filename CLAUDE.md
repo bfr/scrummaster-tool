@@ -37,7 +37,15 @@ whether they are set. Check with e.g. `grep -c '^AZURE_API_KEY=.\+' .env`.
      `https://helsinkisolutionoffice.atlassian.net`), nothing after `.net`.
    The user pastes them into `.env` in their editor and says when done. Then check each is set
    (`grep -c '^ATLASSIAN_TOKEN=.\+' .env`), without printing values.
-5. **Start and verify:** offer to run `npm start` (in the background) and open http://localhost:3000.
+5. **Server settings (`settings.json`):** if it is missing, ask the user two questions in plain words and create the file
+   from their answers (format: see `settings.example.json`; each value `"edit"`, `"view"` or `"hidden"`):
+   - "Do you want to be able to view and edit the AI's standing instructions (the system prompt) in the app's ⚙ Settings?"
+     → `systemPrompt`: `"edit"` (recommended for a Scrum Master using the app alone), `"view"` or `"hidden"`.
+   - "Should the app's ⚙ Settings let you switch on changes to Jira and Confluence (creating issues, comments, status changes,
+     pages)? Every change still waits for your Approve." → `allowWriteTools`: `"edit"` only if they clearly want it, otherwise `"view"`.
+   If they don't know, use `settings.example.json` as is (prompt editable, write access view-only). Say that the file can be
+   changed later and that the app must be restarted after editing it. If `settings.json` exists, just tell them what it allows.
+6. **Start and verify:** offer to run `npm start` (in the background) and open http://localhost:3000.
    - `curl -s localhost:3000/api/status` must show `"azureConfigured":true` and `"mcp":{"connected":true,...}`.
      The coloured dot in the header shows the same; a banner shows setup problems.
    - Then verify Atlassian with one chat request (this calls the `atlassian_whoami` tool):
@@ -62,10 +70,19 @@ whether they are set. Check with e.g. `grep -c '^AZURE_API_KEY=.\+' .env`.
 | `DEFAULT_MODEL` | no | Deployment preselected in the dropdown (default `gpt-5-mini`). |
 | `AZURE_MODELS` | no | Comma-separated fixed model list; skips the live lookup. |
 | `JIRA_MCP_DIR` | no | Path to the MCP folder (default `./node_modules/atlassian-mcp`). Set it to a local clone (e.g. `../../atlassian-mcp`) only while developing the MCP. |
-| `ALLOW_WRITE_TOOLS` | no | `true` lets the model use MCP tools that change data (create Jira issue, comment, change status, create/update Confluence page). Default `false` = read-only: the MCP doesn't even register write tools. Turn on only if the user asks, and say so clearly. |
+| `ALLOW_WRITE_TOOLS` | no | `true` lets the model use MCP tools that change data (create Jira issue, comment, change status, create/update Confluence page). Default `false` = read-only: the MCP doesn't even register write tools. Turn on only if the user asks, and say so clearly. Can be overridden from ⚙ Settings when `settings.json` allows it (see below). |
 | `DATA_ZONE_MODELS` | no | Comma-separated deployments that are EU data-zone (SKU `DataZoneStandard`). Default list `DATA_ZONE_MODELS` in `server.mjs`. |
 | `REQUIRE_DATA_ZONE` | no | `true` hides/refuses models outside that list. Default `false` (shown with a ⚠ warning). |
 | `PORT` | no | Default 3000. |
+
+### Server settings in the app (`settings.json`, optional, git-ignored)
+⚙ Settings has a "Server" section with the **system prompt** (view/edit, Reset to default) and **Allow changes to Jira and Confluence**.
+`settings.json` (copy from `settings.example.json`) decides per setting what the app may do: `"edit"` (change it in the app),
+`"view"` (shown read-only) or `"hidden"`. No file or no key = `"view"`. It is read at startup: restart after editing it.
+Values changed in the app are saved in `.local-settings.json` (git-ignored) and only count while that setting is `"edit"`;
+otherwise `.env` (`ALLOW_WRITE_TOOLS`) and the built-in `SYSTEM_PROMPT` apply. Switching write access restarts the MCP
+(`restartMcp()`); the Approve/Reject step stays. The server enforces `edit` itself (`saveServerSettings()`, `POST /api/settings`);
+never let the browser decide. Don't create `settings.json` with `"allowWriteTools": "edit"` unless the user asks.
 
 ### Atlassian settings (this folder's `.env`)
 | Variable | Needed | Meaning |
@@ -89,7 +106,7 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
                                                    └──stdio──▶ node_modules/atlassian-mcp/server.mjs ──▶ Jira / Confluence Cloud REST APIs
 ```
 - `server.mjs` — the whole backend (no framework). Sections: MCP connection, Azure model list, chat loop, HTTP routes.
-  - `GET /api/status`, `GET /api/models`, `GET /api/tools`, `POST /api/chat` (body: `model`, `effort`, `history`, optional `board`;
+  - `GET /api/status`, `GET /api/models`, `GET /api/tools`, `GET`/`POST /api/settings` (server settings), `POST /api/chat` (body: `model`, `effort`, `history`, optional `board` and `language`;
     streams newline-delimited JSON events: `tool_call`, `approval_request`, `tool_result`, `notice`, `message`, `error`),
     `POST /api/approve` (`{id, approve}`: answers an `approval_request`).
   - Direct, no-AI endpoints for the sidebar: `GET /api/boards?q=` (board picker) and `GET /api/issues/find?q=&project=` (ticket search).
@@ -181,13 +198,20 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
   `label`/`hint` may also be functions of the board (e.g. "Active sprint" becomes "Board overview" when `b.type === 'kanban'`).
 - **Change the "Retrieve ticket" behaviour:** edit `ticketPrompt` in `public/index.html`. It currently asks the model to fetch the
   ticket (the MCP's `jira_get_issue` tool) and summarize it. The search pop-up: `PICKERS.ticket` (and `openPicker`/`runPick`).
-- **Change tone/rules/language of answers:** edit `SYSTEM_PROMPT` in `server.mjs`.
+- **Settings (⚙ in the header):** dialog `#settingsDlg` in `public/index.html`; each option is a checkbox or select plus an entry in
+  `SETTINGS` (`id`, localStorage `key`, default `def`, `apply(value)`); read one with `setting(id)`. Stored per browser. Options:
+  Rich formatting (`#rich`), Answer language (`setLang`: auto/fi/sv/en, sent as `language` with each chat; `languageLine()` in
+  `server.mjs` adds it to the prompt), Follow-up buttons, Show tool calls (body classes `hide-choices`/`hide-tools`), Remember model
+  and reasoning level (`scrummaster.lastModel`/`lastEffort`), Theme (`theme-light`/`theme-dark` on `<html>`, otherwise the system
+  setting), Show raw answers (body class `debug-raw` shows `details.raw` under each reply).
+- **Change tone/rules/language of answers:** edit `SYSTEM_PROMPT` in `server.mjs` (the default; a prompt saved in ⚙ Settings replaces it
+  while `settings.json` allows editing it).
 - **Consistent answers:** `SYSTEM_PROMPT` has STANDARD LAYOUTS (sprint/board overview, issue list, stand-up, velocity, one issue)
   so every model answers in the same shape; change a layout there rather than in each preset. Check with several models after edits.
 - **Answer styling:** `SYSTEM_PROMPT` asks for compact answers (summary line, tables) and allows three extras that `md()` in
   `public/index.html` renders: ```` ```kanban ```` blocks (`## Column {todo|progress|review|blocked|done}` + `- card` lines;
   `kanbanHtml()`), ```` ```progress ```` blocks (`label | value | total`; `progressHtml()`) and callouts (`> ⚠ …`, `> ⛔ …`,
-  `> ✅ …`). The "Rich formatting" checkbox (above the message box, remembered in `localStorage`) switches answers to
+  `> ✅ …`). The "Rich formatting" setting (⚙ Settings, remembered in `localStorage`) switches answers to
   copy-friendly plain text (`plainText()`). Answers keep their raw text in `data-raw`, so toggling re-renders them.
 - **Choice buttons under answers:** `SYSTEM_PROMPT` asks the model to end option questions with a `[[choices]] … [[/choices]]`
   block (`- short label :: full request`, the options themselves stay in the text); `splitChoices()`/`addChoices()` in

@@ -14,11 +14,17 @@
     --glow: radial-gradient(1200px 500px at 85% -10%, #7c8cff22, transparent), radial-gradient(900px 500px at -10% 110%, #2dd4bf14, transparent);
   }
   @media (prefers-color-scheme: light) {
-    :root { --bg: #e9edf7; --side: #f7f8fc; --panel: #ffffff; --panel2: #eef1fa; --border: #cfd6ea; --text: #161a2b; --muted: #5d6585;
+    :root:not(.theme-dark) { --bg: #e9edf7; --side: #f7f8fc; --panel: #ffffff; --panel2: #eef1fa; --border: #cfd6ea; --text: #161a2b; --muted: #5d6585;
             --accent: #4f5df0; --accent2: #7c3aed; --teal: #0d9488; --amber: #d97706; --pink: #db2777; --sky: #0284c7; --warn: #ca8a04; --slate: #64748b;
             --ok: #16a34a; --err: #dc2626; --shadow: 0 2px 10px #1a1f3a1a;
             --glow: radial-gradient(1200px 500px at 85% -10%, #4f5df01a, transparent), radial-gradient(900px 500px at -10% 110%, #0d948812, transparent); }
   }
+  /* Settings → Theme overrides the system setting */
+  :root.theme-light { --bg: #e9edf7; --side: #f7f8fc; --panel: #ffffff; --panel2: #eef1fa; --border: #cfd6ea; --text: #161a2b; --muted: #5d6585;
+            --accent: #4f5df0; --accent2: #7c3aed; --teal: #0d9488; --amber: #d97706; --pink: #db2777; --sky: #0284c7; --warn: #ca8a04; --slate: #64748b;
+            --ok: #16a34a; --err: #dc2626; --shadow: 0 2px 10px #1a1f3a1a;
+            --glow: radial-gradient(1200px 500px at 85% -10%, #4f5df01a, transparent), radial-gradient(900px 500px at -10% 110%, #0d948812, transparent);  color-scheme: light; }
+  :root.theme-dark { color-scheme: dark; }
   * { box-sizing: border-box; }
   body { margin: 0; height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text);
          font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
@@ -134,7 +140,19 @@
   details.tool { align-self: flex-start; max-width: 820px; background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 6px 12px; font-size: 13px; }
   details.tool summary { cursor: pointer; color: var(--muted); list-style: none; display: flex; gap: 8px; align-items: center; }
   details.tool summary::before { content: "▸"; } details.tool[open] summary::before { content: "▾"; }
-  /* TEMPORARY debug: raw answer under each reply */
+  /* Raw answer under each reply: only with Settings → "Show raw answers" */
+  body:not(.debug-raw) details.raw { display: none; }
+  .setting { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; cursor: pointer; }
+  .setting > span { flex: 1; } .setting select { flex: none; }
+  #settingsDlg { max-height: 90vh; overflow: auto; width: min(720px, 94vw); }
+  #srvPrompt { width: 100%; background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+    font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+  #srvPrompt[readonly] { opacity: .8; }
+  .lock { font-size: 11px; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; margin-left: 6px; font-weight: 400; }
+  #settingsDlg h4 { margin: 14px 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  body.hide-tools details.toolgroup, body.hide-choices .choices { display: none; }
+  .setting input { margin-top: 3px; }
+  .setting small { display: block; color: var(--muted); margin-top: 2px; }
   details.raw { align-self: flex-start; font-size: 12px; color: var(--muted); margin-top: -8px; }
   details.raw summary { cursor: pointer; }
   details.raw pre { white-space: pre-wrap; max-width: min(var(--chat-max), 100%); max-height: 400px; overflow: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
@@ -153,7 +171,6 @@
   .spin { width: 12px; height: 12px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: s .7s linear infinite; }
   @keyframes s { to { transform: rotate(360deg); } }
   .typing { align-self: flex-start; color: var(--muted); display: flex; gap: 8px; align-items: center; font-size: 13px; }
-  .answer-opts { display: flex; justify-content: flex-end; padding: 8px 24px 0; }
   form#composer { display: flex; gap: 10px; padding: 6px 24px 20px; align-items: flex-end; }
   textarea { flex: 1; resize: none; max-height: 200px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; outline: none; }
   form#composer button { padding: 12px 20px; border-radius: var(--radius); }
@@ -181,7 +198,8 @@
   .picklist li { background: var(--panel2); }
   dialog { background: var(--side); }
   .tools-list span { background: var(--panel); }
-  @media (prefers-color-scheme: light) { .msg blockquote { color: var(--text); } }
+  @media (prefers-color-scheme: light) { :root:not(.theme-dark) .msg blockquote { color: var(--text); } }
+  :root.theme-light .msg blockquote { color: var(--text); }
 
   /* ── Widths and small screens ── */
   /* Answers use the available width (up to --chat-max); "anywhere" word-breaking squeezed table columns and split words. */
@@ -203,7 +221,7 @@
     aside section:has(#tools) { display: none; }
     .presets { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
     .preset { flex: none; width: 170px; }
-    #log { padding: 12px; } form#composer { padding: 6px 12px 12px; } .answer-opts { padding: 6px 12px 0; }
+    #log { padding: 12px; } form#composer { padding: 6px 12px 12px; }
     .msg.user { max-width: 92%; }
     .kanban { grid-auto-columns: minmax(150px, 1fr); }
   } /* coloured text turns muddy on white; the edge carries the colour */
@@ -227,6 +245,7 @@
   <span class="ctl" id="zone" title=""></span>
   <span class="ctl" title="Atlassian MCP connection"><span id="mcpDot" class="dot"></span><span id="mcpText">MCP</span></span>
   <button class="ghost" id="clear">New chat</button>
+  <button class="iconbtn" id="openSettings" aria-label="Settings" data-tip="Settings">⚙</button>
 </header>
 <div id="banner"></div>
 <div class="layout">
@@ -254,7 +273,6 @@
   </aside>
   <main>
     <div id="log"></div>
-    <div class="answer-opts"><label class="check" title="Untick to show answers as plain text, e.g. for copy-pasting into Jira, Confluence or Teams"><input type="checkbox" id="rich" checked> Rich formatting</label></div>
     <form id="composer">
       <textarea id="input" rows="1" placeholder="Ask about issues, sprints, backlogs, Confluence pages…  (Enter to send, Shift+Enter for newline)"></textarea>
       <button class="primary" id="send" type="submit">Send</button>
@@ -279,6 +297,46 @@
   <div class="muted" id="pickMsg"></div>
   <ul class="picklist" id="pickList"></ul>
   <div class="dlg-actions"><span class="muted" style="margin:0 auto 0 0">↑ ↓ to move, Enter to choose</span><button class="ghost" id="pickClose">Close</button></div>
+</dialog>
+
+<!-- Settings: each option is stored in this browser (localStorage). Add new options here and wire them in SETTINGS below. -->
+<dialog id="settingsDlg">
+  <h3>Settings</h3>
+  <p class="muted" style="margin:-8px 0 10px;font-size:13px">Saved in this browser only.</p>
+  <h4>Answers</h4>
+  <label class="setting"><input type="checkbox" id="rich">
+    <span><b>Rich formatting</b><small>Tables, kanban boards, progress bars and coloured notes. Untick to get plain text for copy-pasting into Jira, Confluence or Teams.</small></span></label>
+  <label class="setting"><span><b>Answer language</b><small>Language of the AI's answers.</small></span>
+    <select id="setLang"><option value="auto">Same as my question</option><option value="fi">Suomi</option><option value="sv">Svenska</option><option value="en">English</option></select></label>
+  <label class="setting"><input type="checkbox" id="setChoices">
+    <span><b>Follow-up buttons</b><small>Show suggested next questions as buttons under answers.</small></span></label>
+  <label class="setting"><input type="checkbox" id="setTools">
+    <span><b>Show tool calls</b><small>The "N tool calls" box that shows which Jira/Confluence lookups the AI made.</small></span></label>
+  <h4>Start-up</h4>
+  <label class="setting"><input type="checkbox" id="setRemember">
+    <span><b>Remember model and reasoning level</b><small>Start with the model and reasoning level you used last. Otherwise the server's default model is used.</small></span></label>
+  <h4>Appearance</h4>
+  <label class="setting"><span><b>Theme</b></span>
+    <select id="setTheme"><option value="system">Same as computer</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <div id="serverSettings">
+    <h4>Server <span class="muted" style="text-transform:none;letter-spacing:0">· applies to every chat in this app</span></h4>
+    <div id="srvWriteRow">
+      <label class="setting"><input type="checkbox" id="srvWrite">
+        <span><b>Allow changes to Jira and Confluence</b><small>Lets the AI create issues, comment, change status and edit pages. You still approve every change in an Approve/Reject box.</small></span></label>
+    </div>
+    <div id="srvPromptRow">
+      <div class="setting" style="cursor:default"><span><b>System prompt</b><small>The AI's standing instructions. Added automatically after it: the read-only/write rules, your chosen board and the answer language.</small></span></div>
+      <textarea id="srvPrompt" rows="12" spellcheck="false"></textarea>
+      <div class="dlg-actions" id="srvPromptActions" style="justify-content:flex-start;gap:8px">
+        <button class="primary" id="srvPromptSave">Save prompt</button><button class="ghost" id="srvPromptReset">Reset to default</button>
+      </div>
+    </div>
+    <div class="muted" id="srvMsg" style="font-size:13px;min-height:1em"></div>
+  </div>
+  <h4>Debugging</h4>
+  <label class="setting"><input type="checkbox" id="setDebugRaw">
+    <span><b>Show raw answers</b><small>Adds a "Raw answer" link under each reply that shows exactly what the AI returned, including the hidden button block.</small></span></label>
+  <div class="dlg-actions"><button class="ghost" id="settingsClose">Close</button></div>
 </dialog>
 
 <dialog id="refreshDlg">
@@ -369,6 +427,8 @@ async function updateReasoning() {
   const levels = r?.levels;
   [...sel.options].forEach((o) => { o.disabled = !!levels && o.value !== 'default' && !levels.includes(o.value); });
   if (levels && !levels.length) { sel.value = 'default'; sel.disabled = true; sel.title = 'This model does not support reasoning levels'; return; }
+  const lastEffort = setting('setRemember') && localStorage.getItem(LAST_EFFORT_KEY);
+  if (lastEffort && [...sel.options].some((o) => o.value === lastEffort && !o.disabled)) sel.value = lastEffort;
   if (sel.selectedOptions[0]?.disabled) sel.value = 'default';
   sel.disabled = false; sel.title = levels ? 'Greyed-out levels are not supported by this model' : 'Could not check supported levels';
 }
@@ -463,8 +523,71 @@ function progressHtml(c, inline) {
 }
 
 // "Rich formatting" off = answers as plain text (good for copy-pasting). Remembered in this browser.
-const RICH_KEY = 'scrummaster.rich';
-$('rich').checked = localStorage.getItem(RICH_KEY) !== 'off';
+// ─── Settings dialog (⚙ in the header). Each entry: checkbox id, localStorage key, default, what to do when it changes. ───
+// Checkboxes store 'on'/'off', selects their value. Read a setting anywhere with setting('setLang').
+const SETTINGS = [
+  { id: 'rich', key: 'scrummaster.rich', def: true, apply: () => document.querySelectorAll('.msg.assistant[data-raw]').forEach(renderAnswer) },
+  { id: 'setLang', key: 'scrummaster.lang', def: 'auto', apply: () => {} }, // sent with each chat (server adds it to the prompt)
+  { id: 'setChoices', key: 'scrummaster.choices', def: true, apply: (on) => document.body.classList.toggle('hide-choices', !on) },
+  { id: 'setTools', key: 'scrummaster.tools', def: true, apply: (on) => document.body.classList.toggle('hide-tools', !on) },
+  { id: 'setRemember', key: 'scrummaster.remember', def: true, apply: () => {} }, // used by loadModels()/updateReasoning()
+  { id: 'setTheme', key: 'scrummaster.theme', def: 'system', apply: (v) => {
+    document.documentElement.classList.toggle('theme-light', v === 'light'); document.documentElement.classList.toggle('theme-dark', v === 'dark'); } },
+  { id: 'setDebugRaw', key: 'scrummaster.debugRaw', def: false, apply: (on) => document.body.classList.toggle('debug-raw', on) },
+];
+const setting = (id) => { const el = $(id); return el.type === 'checkbox' ? el.checked : el.value; };
+for (const st of SETTINGS) {
+  const el = $(st.id), saved = localStorage.getItem(st.key), box = el.type === 'checkbox';
+  if (box) el.checked = saved === null ? st.def : saved === 'on'; else el.value = saved ?? st.def;
+  if (!box && el.selectedIndex < 0) el.value = st.def;
+  st.apply(setting(st.id));
+  el.onchange = () => { localStorage.setItem(st.key, box ? (el.checked ? 'on' : 'off') : el.value); st.apply(setting(st.id)); };
+}
+// Last used model / reasoning level (used when "Remember model and reasoning level" is on).
+const LAST_MODEL_KEY = 'scrummaster.lastModel', LAST_EFFORT_KEY = 'scrummaster.lastEffort';
+$('effort').addEventListener('change', () => localStorage.setItem(LAST_EFFORT_KEY, $('effort').value));
+$('openSettings').onclick = () => { $('settingsDlg').showModal(); loadServerSettings(); };
+
+// Server settings: what may be changed here is decided on the server (settings.json); "view" = shown read-only.
+const LOCKED = '<span class="lock">🔒 view only (settings.json)</span>';
+function showServerSettings(st) {
+  $('srvWriteRow').hidden = !st.allowWriteTools; $('srvPromptRow').hidden = !st.systemPrompt;
+  $('serverSettings').hidden = !st.allowWriteTools && !st.systemPrompt;
+  if (st.allowWriteTools) {
+    const w = st.allowWriteTools, title = $('srvWrite').nextElementSibling.querySelector('b');
+    $('srvWrite').checked = w.value; $('srvWrite').disabled = w.access !== 'edit';
+    title.innerHTML = 'Allow changes to Jira and Confluence' + (w.access !== 'edit' ? LOCKED : '');
+  }
+  if (st.systemPrompt) {
+    const p = st.systemPrompt, title = $('srvPromptRow').querySelector('b');
+    $('srvPrompt').value = p.value; $('srvPrompt').readOnly = p.access !== 'edit';
+    $('srvPromptActions').hidden = p.access !== 'edit'; $('srvPromptReset').disabled = p.isDefault;
+    title.innerHTML = 'System prompt' + (p.isDefault ? ' <span class="lock">default</span>' : ' <span class="lock">edited</span>') + (p.access !== 'edit' ? LOCKED : '');
+  }
+}
+async function loadServerSettings() {
+  $('srvMsg').textContent = '';
+  try { showServerSettings(await fetch('/api/settings').then((r) => r.json())); }
+  catch (e) { $('srvMsg').textContent = 'Could not load server settings: ' + e.message; }
+}
+async function saveServerSetting(change, busyText, doneText) {
+  $('srvMsg').textContent = busyText;
+  try {
+    const r = await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(change) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error);
+    showServerSettings(j); $('srvMsg').textContent = doneText;
+  } catch (e) { $('srvMsg').textContent = '⚠ ' + e.message; loadServerSettings(); }
+}
+$('srvWrite').onchange = async () => {
+  const on = $('srvWrite').checked;
+  await saveServerSetting({ allowWriteTools: on }, 'Restarting the Atlassian connection…',
+    on ? '⚠ Changes allowed: the AI can now propose changes; each one waits for your Approve.' : 'Read-only again: the AI can no longer change anything.');
+  refreshMcpStatus();
+};
+$('srvPromptSave').onclick = () => saveServerSetting({ systemPrompt: $('srvPrompt').value }, 'Saving…', 'Saved. New chats and messages use it.');
+$('srvPromptReset').onclick = () => saveServerSetting({ systemPrompt: null }, 'Resetting…', 'Back to the default prompt.');
+$('settingsClose').onclick = () => $('settingsDlg').close();
+
 // Plain text for copy-pasting: no Markdown markers; issue-key links become just the key (Jira links keys itself).
 function plainText(raw) {
   let inBlock = '';
@@ -494,10 +617,6 @@ function renderAnswer(el) {
   if ($('rich').checked) el.innerHTML = md(raw || '(empty response)'); else el.textContent = plainText(raw);
   if (el.dataset.meta) el.insertAdjacentHTML('beforeend', el.dataset.meta);
 }
-$('rich').onchange = () => {
-  localStorage.setItem(RICH_KEY, $('rich').checked ? 'on' : 'off');
-  document.querySelectorAll('.msg.assistant[data-raw]').forEach(renderAnswer);
-};
 
 function add(cls, html, raw) {
   $('empty')?.remove();
@@ -548,7 +667,7 @@ async function send(text) {
   };
   try {
     const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: $('model').value, effort: $('effort').value, history, board }) });
+      body: JSON.stringify({ model: $('model').value, effort: $('effort').value, history, board, language: setting('setLang') }) });
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.statusText);
     const reader = res.body.getReader(), dec = new TextDecoder(); let buf = '';
     for (;;) {
@@ -596,7 +715,7 @@ async function send(text) {
           const u = ev.usage; if (u) m.dataset.meta = `<div class="meta">${esc($('model').value)} · ${esc(String(u.prompt_tokens))} in / ${esc(String(u.completion_tokens))} out tokens</div>`;
           renderAnswer(m);
           log.insertBefore(m, typing);
-          // TEMPORARY debug: the model's raw answer, including the hidden [[choices]] block.
+          // The model's raw answer incl. the hidden [[choices]] block; shown only with Settings → "Show raw answers".
           const raw = document.createElement('details'); raw.className = 'raw';
           raw.innerHTML = '<summary>Raw answer</summary><pre></pre>'; raw.querySelector('pre').textContent = ev.content;
           log.insertBefore(raw, typing);
@@ -741,6 +860,11 @@ renderBoard(); renderPresets();
 
 async function init() {
   showEmpty();
+  await refreshMcpStatus();
+  await loadModels();
+}
+// MCP dot and text in the header, tool list in the sidebar (also after write access is switched in Settings).
+async function refreshMcpStatus() {
   const [status, tools] = await Promise.all([fetch('/api/status').then((r) => r.json()), fetch('/api/tools').then((r) => r.json())]);
   $('mcpDot').className = 'dot ' + (status.mcp.connected ? 'ok' : 'bad');
   $('mcpText').textContent = status.mcp.connected ? `MCP · ${tools.tools.length} tools${status.mcp.readOnly ? ' (read-only)' : ''}` : 'MCP offline';
@@ -750,7 +874,6 @@ async function init() {
   const banner = (t) => { $('banner').textContent = t; $('banner').style.display = 'block'; };
   if (!status.azureConfigured) banner('Azure is not configured — set AOAI_BASE_URL and AZURE_API_KEY in .env.');
   if (status.mcp.error) banner(status.mcp.error);
-  await loadModels();
 }
 
 async function loadModels(keep) {
@@ -759,9 +882,12 @@ async function loadModels(keep) {
     const m = await fetch('/api/models').then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; });
     modelInfo = Object.fromEntries(m.models.map((x) => [x.id, x]));
     $('model').innerHTML = m.models.map((x) => `<option value="${esc(x.id)}" title="${esc((x.region || '') + (x.sku ? ' · ' + x.sku : ''))}">${x.dataZone ? '🇪🇺' : '⚠️'}  ${esc(x.id)}</option>`).join('');
-    $('model').onchange = () => { updateZone(); updateReasoning(); };
+    $('model').onchange = () => { localStorage.setItem(LAST_MODEL_KEY, $('model').value); updateZone(); updateReasoning(); };
     const st = await fetch('/api/status').then((r) => r.json());
-    if (keep && modelInfo[keep]) $('model').value = keep; else if (st.defaultModel && modelInfo[st.defaultModel]) $('model').value = st.defaultModel;
+    const last = setting('setRemember') && localStorage.getItem(LAST_MODEL_KEY);
+    if (keep && modelInfo[keep]) $('model').value = keep;
+    else if (last && modelInfo[last]) $('model').value = last;
+    else if (st.defaultModel && modelInfo[st.defaultModel]) $('model').value = st.defaultModel;
     $('refreshModels').dataset.tip = 'Refresh models and regions\n' + (m.verifiedAt ? `✓ Regions verified with az on ${new Date(m.verifiedAt).toLocaleString()}` : 'Regions not verified: using the built-in list of EU deployments.') + '\nClick to reload from the API or check with the Azure CLI.';
     updateZone(); updateReasoning();
     if (m.warning) banner(m.warning);

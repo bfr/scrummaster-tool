@@ -3,3 +3,5 @@ node_modules/
 mcp/
 .DS_Store
 .az-models.json
+settings.json
+.local-settings.json

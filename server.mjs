@@ -25,7 +25,7 @@ const PORT = Number(env.PORT || 3000);
 const BASE_URL = (env.AOAI_BASE_URL || '').replace(/\/+$/, '');
 const API_KEY = env.AZURE_API_KEY || '';
 const MCP_DIR = resolve(here, env.JIRA_MCP_DIR || './node_modules/atlassian-mcp'); // installed from github:bfr/atlassian-mcp
-const ALLOW_WRITE = env.ALLOW_WRITE_TOOLS === 'true';
+const ENV_ALLOW_WRITE = env.ALLOW_WRITE_TOOLS === 'true';
 const MAX_TOOL_ROUNDS = 8;
 const MAX_TOOL_RESULT_CHARS = 30000;
 const APPROVAL_TIMEOUT_MS = 5 * 60 * 1000; // an unanswered approval counts as "no"
@@ -103,6 +103,54 @@ to make in Jira/Confluence themselves, or draft the text (e.g. a comment) for th
 make changes, say that the tool's settings prevent it, e.g. "Note: the tool's settings prevent me from editing tickets." /
 "Huom. Työkalun asetukset estävät minua muokkaamasta tikettejä." (in the user's language). Only say it when the user asked for a change or you suggest one, and only once.`;
 
+// ───────────────────────── Server settings (⚙ Settings → "Server") ─────────────────────────
+// settings.json (optional, edited by hand, git-ignored; see settings.example.json) decides what the app's Settings may do:
+//   { "systemPrompt": "edit" | "view" | "hidden", "allowWriteTools": "edit" | "view" | "hidden" }
+// "edit" = shown and changeable in the app, "view" = shown read-only, "hidden" = not shown. Missing file/key = "view".
+// Values changed in the app are saved in .local-settings.json (git-ignored) and only count while access is "edit".
+// Read once at startup: restart the app after editing settings.json.
+const ACCESS_FILE = join(here, 'settings.json'), VALUES_FILE = join(here, '.local-settings.json');
+const SETTING_KEYS = ['systemPrompt', 'allowWriteTools'];
+const readJson = async (f) => { try { return JSON.parse(await readFile(f, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') console.error(`Ignoring ${f}: ${e.message}`); return {}; } };
+const access = {};
+let saved = {};
+async function loadServerSettings() {
+  const a = await readJson(ACCESS_FILE);
+  for (const k of SETTING_KEYS) access[k] = ['edit', 'view', 'hidden'].includes(a[k]) ? a[k] : 'view';
+  saved = await readJson(VALUES_FILE);
+}
+// Effective values: an app-saved value counts only where the app may edit it; otherwise .env / the built-in prompt.
+const systemPrompt = () => (access.systemPrompt === 'edit' && typeof saved.systemPrompt === 'string' && saved.systemPrompt.trim() ? saved.systemPrompt : SYSTEM_PROMPT);
+const allowWrite = () => (access.allowWriteTools === 'edit' && typeof saved.allowWriteTools === 'boolean' ? saved.allowWriteTools : ENV_ALLOW_WRITE);
+function settingsView() {
+  const out = {};
+  if (access.systemPrompt !== 'hidden') out.systemPrompt = { access: access.systemPrompt, value: systemPrompt(), isDefault: systemPrompt() === SYSTEM_PROMPT };
+  if (access.allowWriteTools !== 'hidden') out.allowWriteTools = { access: access.allowWriteTools, value: allowWrite() };
+  return out;
+}
+async function saveServerSettings(body) {
+  const next = { ...saved };
+  if ('systemPrompt' in body) {
+    if (access.systemPrompt !== 'edit') throw Object.assign(new Error('Editing the system prompt is turned off in settings.json'), { status: 403 });
+    const v = body.systemPrompt;
+    if (v === null) delete next.systemPrompt; // Reset to default
+    else if (typeof v === 'string' && v.trim() && v.length <= 50000) next.systemPrompt = v;
+    else throw Object.assign(new Error('The system prompt must be text (1-50,000 characters)'), { status: 400 });
+  }
+  if ('allowWriteTools' in body) {
+    if (access.allowWriteTools !== 'edit') throw Object.assign(new Error('Changing write access is turned off in settings.json'), { status: 403 });
+    if (typeof body.allowWriteTools !== 'boolean') throw Object.assign(new Error('allowWriteTools must be true or false'), { status: 400 });
+    next.allowWriteTools = body.allowWriteTools;
+  }
+  const writeBefore = allowWrite();
+  await writeFile(VALUES_FILE, JSON.stringify(next, null, 2) + '\n');
+  saved = next;
+  if (allowWrite() !== writeBefore) {
+    console.log(`Write tools ${allowWrite() ? 'ENABLED' : 'disabled'} from the app's settings; restarting the MCP`);
+    await restartMcp(); // the MCP registers write tools only when started with ALLOW_WRITE_TOOLS=true
+  }
+}
+
 // ───────────────────────── MCP ─────────────────────────
 let mcp = null;
 let mcpTools = [];
@@ -115,9 +163,17 @@ const MAX_MCP_RESTARTS = 5;
 // so it never sees the Azure key. The MCP can also read its own .env file in MCP_DIR.
 const MCP_ENV_KEYS = /^(ATLASSIAN_|JIRA_|CONFLUENCE_)/;
 function mcpEnv() {
-  const out = { ...getDefaultEnvironment(), ALLOW_WRITE_TOOLS: ALLOW_WRITE ? 'true' : 'false' };
+  const out = { ...getDefaultEnvironment(), ALLOW_WRITE_TOOLS: allowWrite() ? 'true' : 'false' };
   for (const [k, v] of Object.entries(process.env)) if (MCP_ENV_KEYS.test(k) && k !== 'JIRA_MCP_DIR' && v !== undefined) out[k] = v;
   return out;
+}
+
+const closedOnPurpose = new WeakSet(); // clients we close ourselves (restartMcp) are not "crashes"
+async function restartMcp() {
+  const old = mcp;
+  if (old) { closedOnPurpose.add(old); mcp = null; mcpTools = []; await old.close().catch(() => {}); }
+  mcpRestarts = 0;
+  await connectMcp();
 }
 
 async function connectMcp() {
@@ -134,13 +190,12 @@ async function connectMcp() {
     await client.connect(transport);
     const { tools } = await client.listTools();
     mcp = client;
-    mcpTools = tools.filter((t) => ALLOW_WRITE || t.annotations?.readOnlyHint === true);
+    mcpTools = tools.filter((t) => allowWrite() || t.annotations?.readOnlyHint === true);
     mcpError = null;
-    console.log(`MCP connected: ${mcpTools.length}/${tools.length} tools exposed${ALLOW_WRITE ? '' : ' (read-only)'}`);
+    console.log(`MCP connected: ${mcpTools.length}/${tools.length} tools exposed${allowWrite() ? '' : ' (read-only)'}`);
     transport.onclose = () => {
-      mcp = null;
-      mcpTools = [];
-      if (shuttingDown) return;
+      if (mcp === client) { mcp = null; mcpTools = []; }
+      if (shuttingDown || closedOnPurpose.has(client)) return;
       // Restart a crashed MCP a few times (with growing delay) instead of staying offline until the app restarts.
       if (mcpRestarts < MAX_MCP_RESTARTS) {
         mcpRestarts++;
@@ -374,9 +429,13 @@ async function callDirect(name, args) {
   return res.structuredContent || {};
 }
 
-async function chat({ model, effort, history, board }, emit, signal) {
+// Settings → Answer language (anything else = answer in the language of the question).
+const LANGUAGES = { fi: 'Finnish', sv: 'Swedish', en: 'English' };
+const languageLine = (l) => (LANGUAGES[l] ? `\nAlways answer in ${LANGUAGES[l]}, whatever language the question is in (Jira text stays as it is).` : '');
+
+async function chat({ model, effort, history, board, language }, emit, signal) {
   const canWrite = mcpTools.some((t) => t.annotations?.readOnlyHint !== true);
-  const instructions = SYSTEM_PROMPT + (canWrite ? WRITE_MODE_PROMPT : READ_ONLY_PROMPT) + boardContext(board);
+  const instructions = systemPrompt() + (canWrite ? WRITE_MODE_PROMPT : READ_ONLY_PROMPT) + boardContext(board) + languageLine(language);
   const input = history.map((m) => ({ role: m.role, content: m.content }));
   const tools = mcp ? toOpenAiTools() : [];
   let usage = { prompt_tokens: 0, completion_tokens: 0 };
@@ -453,8 +512,13 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, {
         azureConfigured: !!(BASE_URL && API_KEY),
         defaultModel: env.DEFAULT_MODEL || null,
-        mcp: { connected: !!mcp, error: mcpError, readOnly: !ALLOW_WRITE },
+        mcp: { connected: !!mcp, error: mcpError, readOnly: !allowWrite() },
       });
+    }
+    if (req.method === 'GET' && pathname === '/api/settings') return json(res, 200, settingsView());
+    if (req.method === 'POST' && pathname === '/api/settings') {
+      try { await saveServerSettings(await readBody(req, 200_000)); return json(res, 200, settingsView()); }
+      catch (e) { return json(res, e.status || 500, { error: e.message }); }
     }
     if (req.method === 'GET' && pathname === '/api/models') {
       try { return json(res, 200, await listModels()); } catch (e) { return json(res, 502, { error: e.message }); }
@@ -512,7 +576,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { tools: mcpTools.map((t) => ({ name: t.name, description: t.description })) });
     }
     if (req.method === 'POST' && pathname === '/api/chat') {
-      const { model, effort, history: rawHistory, board } = await readBody(req);
+      const { model, effort, history: rawHistory, board, language } = await readBody(req);
       // Only plain user/assistant text from the browser; system and tool messages are created here only.
       const history = Array.isArray(rawHistory)
         ? rawHistory.filter((m) => (m?.role === 'user' || m?.role === 'assistant') && typeof m.content === 'string')
@@ -525,7 +589,7 @@ const server = http.createServer(async (req, res) => {
       const ac = new AbortController();
       res.on('close', () => ac.abort());
       const emit = (ev) => !res.writableEnded && res.write(JSON.stringify(ev) + '\n');
-      try { await chat({ model, effort, history, board }, emit, ac.signal); }
+      try { await chat({ model, effort, history, board, language }, emit, ac.signal); }
       catch (e) { emit({ type: 'error', error: e.message }); }
       return res.end();
     }
@@ -535,6 +599,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+await loadServerSettings();
 await connectMcp();
 server.listen(PORT, '127.0.0.1', () => console.log(`Scrummaster tool: http://localhost:${PORT}`));
 const shutdown = async () => { shuttingDown = true; await mcp?.close().catch(() => {}); process.exit(0); };
