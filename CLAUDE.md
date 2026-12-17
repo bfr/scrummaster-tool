@@ -100,7 +100,10 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
   "My board" (sidebar) is stored in the browser's `localStorage` and sent with every chat; `boardContext()` in `server.mjs`
   validates it and adds one line about it to the system prompt, so the model doesn't ask which board.
   The ticket field: a key (or a bare number, using My board's project) is retrieved directly; words or the 🔍 button open the
-  "Find a ticket" dialog (live search via `/api/issues/find`).
+  "Find a ticket" pop-up (live search via `/api/issues/find`, with a status selector and an "Assigned to me" checkbox, both
+  remembered in `localStorage`). "Choose your board" uses the same pop-up (`/api/boards`; empty search = recently chosen boards
+  plus the boards of the current project). Both are defined in `PICKERS` (title, `search`, `item`, `pick`); add another
+  picker there rather than writing a new dialog.
 - **The Atlassian MCP** — our own general Jira + Confluence MCP server, in its **own public repo**
   https://github.com/bfr/atlassian-mcp (MIT; plain Node, deps: MCP SDK + zod). The app depends on a tagged release
   tarball (`"atlassian-mcp": "https://github.com/bfr/atlassian-mcp/archive/refs/tags/vX.Y.Z.tar.gz"` in `package.json`).
@@ -109,7 +112,7 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
   bump `version` in its package.json, commit, `git tag vX.Y.Z`, push with tags, and update the URL here with
   `npm install https://github.com/bfr/atlassian-mcp/archive/refs/tags/vX.Y.Z.tar.gz` (and remove `JIRA_MCP_DIR`).
   It must stay general (no team-, project- or city-specific features); it's public, so never commit secrets or real data.
-  Tools (v1.2): whoami; Jira search, find issues (key/number/title words), issue, projects, find user, transitions; boards, sprints, sprint overview, ranked
+  Tools (v1.3): whoami; Jira search, find issues (key/number/title words; status and assigned-to-me filters), issue, projects, find user, transitions; boards, sprints, sprint overview, ranked
   backlog, velocity/sprint history, recent changes (stand-up), epic progress; Confluence search, page, child pages, spaces;
   write tools (only with ALLOW_WRITE_TOOLS): create issue, comment, transition, create/update page.
   Layout of that repo:
@@ -169,7 +172,7 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
   (`label`, `hint`, `prompt`). The prompt is just a message sent to the assistant. For a button about the team's board, set
   `board: true` and make `prompt` a function ``(b) => `…${b.name}… (id ${b.id})…` ``; without a chosen board the button asks for one.
 - **Change the "Retrieve ticket" behaviour:** edit `ticketPrompt` in `public/index.html`. It currently asks the model to fetch the
-  ticket (the MCP's `jira_get_issue` tool) and summarize it. The search dialog's look and logic: `openFind`/`runFind`/`renderFind`.
+  ticket (the MCP's `jira_get_issue` tool) and summarize it. The search pop-up: `PICKERS.ticket` (and `openPicker`/`runPick`).
 - **Change tone/rules/language of answers:** edit `SYSTEM_PROMPT` in `server.mjs`.
 - **A new input in the sidebar (e.g. sprint ID, date range):** add the HTML in `<aside>`, a small JS handler that builds a prompt string and calls `send(prompt)`. The model figures out which tool to call from the MCP tool descriptions.
 - **Use a new/different MCP tool:** nothing to wire — tools are discovered automatically. Check `GET /api/tools` or the "Tools available" list in the sidebar. If it writes data, it needs `ALLOW_WRITE_TOOLS=true`.

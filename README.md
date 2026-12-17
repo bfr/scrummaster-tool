@@ -15,9 +15,9 @@ It is meant as a **template**: a simple, working starting point that you extend 
   person is working on, Confluence pages. Works with Scrum and Kanban boards of any project
 - **Model selector** filled from the Azure deployments (looked up with just the API key; premade list as fallback)
 - **Reasoning level selector**: the app checks which levels the chosen model accepts and greys out the rest (disabled completely for models like gpt-4o)
-- **My board:** pick your team's board once (search by name or project key); the browser remembers it and the assistant uses it
+- **My board:** pick your team's board once in a search pop-up (by name or project key; the same pop-up as the ticket search); the browser remembers it and the assistant uses it
 - **Quick-task buttons** with predefined prompts, e.g. *Daily stand-up* (what changed on your board since the last working day), active sprint, backlog, velocity
-- **Ticket field:** type a key (`ABC-123`, or just `123` for your board's project) and press Retrieve, or click 🔍 / type words to search tickets by title, number or key
+- **Ticket field:** type a key (`ABC-123`, or just `123` for your board's project) and press Retrieve, or click 🔍 / type words to search tickets by title, number or key, optionally only one status (to do / in progress / done / not done) or only tickets assigned to you
 - **GDPR flag:** each model is marked "EU data zone" or "not confirmed EU" (global deployments may process data outside the EU)
 - **Refresh models and regions** button opens a dialog: *refresh from API* (works for everyone) or *refresh from Azure CLI* (greyed out unless `az` is installed and signed in). The az option: with the `az` CLI installed, `az login` done and read access to the Foundry resource, it reads each deployment's real SKU (EU data zone / Global / Regional) and remembers it in the git-ignored `.az-models.json`. Without it the built-in list is used
 - Read-only by default: the model can only use MCP tools that read data. If changes are turned on (`ALLOW_WRITE_TOOLS=true`), every change waits for you to click **Approve**

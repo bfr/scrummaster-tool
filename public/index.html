@@ -50,7 +50,9 @@
   .picklist a { color: var(--accent); }
   .st { display: inline-block; font-size: 11px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); margin: 0 6px; }
   .st.done { color: var(--ok); border-color: var(--ok); } .st.indeterminate { color: var(--accent); border-color: var(--accent); }
-  .check { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .check { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 10px; }
+  .filters select { background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; font-size: 13px; }
   dialog.wide { width: min(640px, 94vw); }
   .preset.needs { opacity: .6; }
   .approval { align-self: flex-start; max-width: 820px; border: 1px solid #f59e0b; background: color-mix(in srgb, #f59e0b 10%, var(--panel)); border-radius: var(--radius); padding: 12px 16px; }
@@ -162,13 +164,23 @@
   </main>
 </div>
 
-<dialog id="findDlg" class="wide">
-  <h3>Find a ticket</h3>
-  <input class="wide" id="findQ" placeholder="Key, number or words from the title" autocomplete="off">
-  <label class="check" id="findScopeRow"><input type="checkbox" id="findScope" checked> Only project <b id="findProject"></b></label>
-  <div class="muted" id="findMsg"></div>
-  <ul class="picklist" id="findList"></ul>
-  <div class="dlg-actions"><span class="muted" style="margin:0 auto 0 0">↑ ↓ to move, Enter to open</span><button class="ghost" id="findClose">Close</button></div>
+<dialog id="pickDlg" class="wide">
+  <h3 id="pickTitle"></h3>
+  <input class="wide" id="pickQ" autocomplete="off">
+  <div class="filters" id="ticketFilters">
+    <select id="findStatus" aria-label="Status">
+      <option value="">Any status</option>
+      <option value="not_done">Not done</option>
+      <option value="todo">To do</option>
+      <option value="in_progress">In progress</option>
+      <option value="done">Done</option>
+    </select>
+    <label class="check"><input type="checkbox" id="findMine"> Assigned to me</label>
+    <label class="check" id="findScopeRow"><input type="checkbox" id="findScope" checked> Only project <b id="findProject"></b></label>
+  </div>
+  <div class="muted" id="pickMsg"></div>
+  <ul class="picklist" id="pickList"></ul>
+  <div class="dlg-actions"><span class="muted" style="margin:0 auto 0 0">↑ ↓ to move, Enter to choose</span><button class="ghost" id="pickClose">Close</button></div>
 </dialog>
 
 <dialog id="refreshDlg">
@@ -215,38 +227,25 @@ const getJson = (url) => fetch(url).then(async (r) => { const j = await r.json()
 const debounce = (fn, ms = 250) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
 // ─── "My board": chosen once, remembered in this browser, sent with every chat ───
-const BOARD_KEY = 'scrummaster.board';
-let board = null, boardEditing = false;
+const BOARD_KEY = 'scrummaster.board', RECENT_BOARDS_KEY = 'scrummaster.recentBoards';
+const validBoard = (b) => b && /^\d+$/.test(String(b.id)) && typeof b.name === 'string';
+let board = null, recentBoards = [];
 try { board = JSON.parse(localStorage.getItem(BOARD_KEY)); } catch {}
-if (!board || !/^\d+$/.test(String(board.id))) board = null;
+try { recentBoards = (JSON.parse(localStorage.getItem(RECENT_BOARDS_KEY)) || []).filter(validBoard); } catch {}
+if (!validBoard(board)) board = null;
 function setBoard(b) {
-  board = b; boardEditing = false;
-  b ? localStorage.setItem(BOARD_KEY, JSON.stringify(b)) : localStorage.removeItem(BOARD_KEY);
+  board = { id: b.id, name: b.name, type: b.type, projectKey: b.projectKey };
+  localStorage.setItem(BOARD_KEY, JSON.stringify(board));
+  recentBoards = [board, ...recentBoards.filter((r) => r.id !== board.id)].slice(0, 5);
+  localStorage.setItem(RECENT_BOARDS_KEY, JSON.stringify(recentBoards));
   renderBoard(); renderPresets();
 }
+const boardInfo = (b) => `${esc(b.type || '')}${b.projectKey ? ' · ' + esc(b.projectKey) + (b.projectName ? ' (' + esc(b.projectName) + ')' : '') : ''} · id ${esc(String(b.id))}`;
 function renderBoard() {
-  const box = $('boardBox');
-  if (board && !boardEditing) {
-    box.innerHTML = `<div class="board-current"><b title="${esc(board.name)}">${esc(board.name)}<small>${esc(board.type || '')}${board.projectKey ? ' · ' + esc(board.projectKey) : ''} · id ${esc(String(board.id))}</small></b><button class="ghost" id="boardChange">Change</button></div>`;
-    $('boardChange').onclick = () => { boardEditing = true; renderBoard(); };
-    return;
-  }
-  box.innerHTML = `<input class="wide" id="boardQ" placeholder="Board or project, e.g. UHF" autocomplete="off"><ul class="picklist" id="boardList"></ul>`
-    + `<div class="muted" id="boardMsg">Pick your team's board once; this browser remembers it.</div>${board ? '<button class="ghost" id="boardKeep" style="margin-top:8px">Keep current board</button>' : ''}`;
-  if (board) $('boardKeep').onclick = () => { boardEditing = false; renderBoard(); };
-  let req = 0;
-  $('boardQ').oninput = debounce(async () => {
-    const q = $('boardQ').value.trim(), my = ++req;
-    if (q.length < 2) { $('boardList').innerHTML = ''; $('boardMsg').textContent = 'Type at least 2 letters.'; return; }
-    $('boardMsg').textContent = 'Searching…';
-    const r = await getJson('/api/boards?q=' + encodeURIComponent(q));
-    if (my !== req) return; // a newer search is on its way
-    if (r.error) { $('boardList').innerHTML = ''; $('boardMsg').textContent = '⚠ ' + r.error; return; }
-    $('boardMsg').textContent = r.boards.length ? '' : 'No boards found.';
-    $('boardList').innerHTML = r.boards.map((b, i) => `<li data-i="${i}"><b>${esc(b.name)}</b><small>${esc(b.type || '')}${b.projectKey ? ' · ' + esc(b.projectKey) + (b.projectName ? ' (' + esc(b.projectName) + ')' : '') : ''} · id ${esc(String(b.id))}</small></li>`).join('');
-    $('boardList').querySelectorAll('li').forEach((li) => { li.onclick = () => { const b = r.boards[li.dataset.i]; setBoard({ id: b.id, name: b.name, type: b.type, projectKey: b.projectKey }); }; });
-  });
-  if (boardEditing || !board) setTimeout(() => $('boardQ')?.focus(), 0);
+  $('boardBox').innerHTML = board
+    ? `<div class="board-current"><b title="${esc(board.name)}">${esc(board.name)}<small>${boardInfo(board)}</small></b><button class="ghost" id="boardChange">Change</button></div>`
+    : `<button class="primary" id="boardChange" style="width:100%">🔍 Choose your board</button><div class="muted" style="margin-top:6px">Pick your team's board once; this browser remembers it.</div>`;
+  $('boardChange').onclick = () => openPicker('board');
 }
 // Enable only the reasoning levels the selected deployment accepts (probed by the server).
 let reasoningReq = 0;
@@ -386,55 +385,100 @@ function retrieve() {
   let id = raw.toUpperCase();
   if (/^\d+$/.test(id) && board?.projectKey) id = `${board.projectKey}-${id}`;
   if (/^[A-Z][A-Z0-9_]*-\d+$/.test(id)) { $('ticketId').value = id; send(ticketPrompt(id)); return; }
-  openFind(raw);
+  openPicker('ticket', raw);
 }
 $('retrieve').onclick = retrieve;
 $('ticketId').addEventListener('keydown', (e) => { if (e.key === 'Enter') retrieve(); });
-$('lens').onclick = () => openFind($('ticketId').value.trim());
+$('lens').onclick = () => openPicker('ticket', $('ticketId').value.trim());
 
-// ─── Find-a-ticket dialog: live search through /api/issues/find (Jira's issue picker; no AI involved) ───
-const findDlg = $('findDlg');
-let findReq = 0, findResults = [], findActive = -1;
-function openFind(q = '') {
-  $('findQ').value = q;
+// ─── One search pop-up for both "Choose your board" and "Find a ticket" (direct Jira lookups; no AI involved) ───
+// Each picker: title, placeholder, filters (show the ticket filters?), search(q) → { items, msg } or { error }, item(x) → HTML, pick(x).
+const FIND_FILTERS_KEY = 'scrummaster.findFilters'; // the ticket status / "Assigned to me" choices are remembered
+try {
+  const f = JSON.parse(localStorage.getItem(FIND_FILTERS_KEY)) || {};
+  if ([...$('findStatus').options].some((o) => o.value === f.status)) $('findStatus').value = f.status;
+  $('findMine').checked = f.mine === true;
+} catch {}
+const PICKERS = {
+  ticket: {
+    title: 'Find a ticket', placeholder: 'Key, number or words from the title', filters: true,
+    async search(q) {
+      const project = board?.projectKey && $('findScope').checked ? board.projectKey : '';
+      const status = $('findStatus').value, mine = $('findMine').checked;
+      localStorage.setItem(FIND_FILTERS_KEY, JSON.stringify({ status, mine }));
+      const r = await getJson(`/api/issues/find?q=${encodeURIComponent(q)}&project=${encodeURIComponent(project)}`
+        + `&status=${encodeURIComponent(status)}&mine=${mine ? 1 : 0}`);
+      if (r.error) return r;
+      const items = r.issues || [];
+      return { items, msg: !items.length ? (q || status || mine ? 'No tickets found. Try other words or fewer filters.' : 'No recently viewed tickets.')
+        : r.source === 'recently updated' ? 'Recently updated:' : !q ? 'Recently viewed:'
+        : r.source === 'text search' ? 'Titles containing these words:' : 'Matches:' };
+    },
+    item: (i) => `<b>${esc(String(i.key))}</b><span class="st ${esc(String(i.statusCategory || ''))}">${esc(String(i.status || '?'))}</span>${esc(String(i.summary || ''))}`
+      + `<small>${esc(String(i.type || ''))}${i.assignee ? ' · ' + esc(String(i.assignee)) : ''}`
+      + `${/^https:\/\//.test(i.url || '') ? ` · <a href="${esc(i.url)}" target="_blank" rel="noopener">open in Jira ↗</a>` : ''}</small>`,
+    pick: (i) => { $('ticketId').value = i.key; send(ticketPrompt(i.key)); },
+  },
+  board: {
+    title: 'Choose your board', placeholder: 'Board name or project key, e.g. UHF', filters: false,
+    async search(q) {
+      if (q) {
+        const r = await getJson('/api/boards?q=' + encodeURIComponent(q));
+        return r.error ? r : { items: r.boards || [], msg: r.boards?.length ? 'Matches:' : 'No boards found.' };
+      }
+      // Empty search: boards chosen before, then the other boards of the current board's project.
+      let items = [...recentBoards];
+      if (board?.projectKey) {
+        const r = await getJson('/api/boards?q=' + encodeURIComponent(board.projectKey));
+        const seen = new Set(items.map((b) => b.id));
+        items.push(...(r.boards || []).filter((b) => b.projectKey === board.projectKey && !seen.has(b.id)));
+      }
+      return { items, msg: items.length ? 'Your recent boards and boards of your project:' : 'Type a board name or a project key, e.g. UHF.' };
+    },
+    item: (b) => `<b>${esc(b.name)}</b>${board && b.id === board.id ? '<span class="st done">current</span>' : ''}<small>${boardInfo(b)}</small>`,
+    pick: (b) => setBoard(b),
+  },
+};
+const pickDlg = $('pickDlg');
+let picker = null, pickReq = 0, pickItems = [], pickActive = -1;
+function openPicker(kind, q = '') {
+  picker = PICKERS[kind];
+  $('pickTitle').textContent = picker.title;
+  $('pickQ').placeholder = picker.placeholder;
+  $('pickQ').value = q;
+  $('ticketFilters').style.display = picker.filters ? '' : 'none';
   $('findScopeRow').style.display = board?.projectKey ? '' : 'none';
   $('findProject').textContent = board?.projectKey || '';
-  $('findList').innerHTML = ''; findResults = [];
-  findDlg.showModal(); $('findQ').focus(); runFind();
+  pickItems = []; renderPick();
+  pickDlg.showModal(); $('pickQ').focus(); runPick();
 }
-const runFind = debounce(async () => {
-  const q = $('findQ').value.trim(), my = ++findReq;
-  const project = board?.projectKey && $('findScope').checked ? board.projectKey : '';
-  $('findMsg').textContent = 'Searching…';
-  const r = await getJson(`/api/issues/find?q=${encodeURIComponent(q)}&project=${encodeURIComponent(project)}`);
-  if (my !== findReq) return; // a newer search is on its way
-  if (r.error) { findResults = []; renderFind(); $('findMsg').textContent = '⚠ ' + r.error; return; }
-  findResults = r.issues || []; findActive = findResults.length ? 0 : -1;
-  $('findMsg').textContent = !findResults.length ? (q ? 'No tickets found. Try other words, or untick the project filter.' : 'No recently viewed tickets.')
-    : !q ? 'Recently viewed:' : r.source === 'text search' ? 'Titles containing these words:' : 'Matches:';
-  renderFind();
+const runPick = debounce(async () => {
+  const my = ++pickReq, current = picker;
+  $('pickMsg').textContent = 'Searching…';
+  const r = await current.search($('pickQ').value.trim());
+  if (my !== pickReq || current !== picker) return; // a newer search is on its way
+  pickItems = r.error ? [] : r.items; pickActive = pickItems.length ? 0 : -1;
+  $('pickMsg').textContent = r.error ? '⚠ ' + r.error : r.msg;
+  renderPick();
 });
-function renderFind() {
-  $('findList').innerHTML = findResults.map((i, n) => `<li data-i="${n}" class="${n === findActive ? 'active' : ''}"><b>${esc(String(i.key))}</b>`
-    + `<span class="st ${esc(String(i.statusCategory || ''))}">${esc(String(i.status || '?'))}</span>${esc(String(i.summary || ''))}`
-    + `<small>${esc(String(i.type || ''))}${i.assignee ? ' · ' + esc(String(i.assignee)) : ''}`
-    + `${/^https:\/\//.test(i.url || '') ? ` · <a href="${esc(i.url)}" target="_blank" rel="noopener">open in Jira ↗</a>` : ''}</small></li>`).join('');
-  $('findList').querySelectorAll('li').forEach((li) => { li.onclick = (e) => { if (!e.target.closest('a')) pickFind(+li.dataset.i); }; });
-  $('findList').querySelector('li.active')?.scrollIntoView({ block: 'nearest' });
+function renderPick() {
+  $('pickList').innerHTML = pickItems.map((x, n) => `<li data-i="${n}" class="${n === pickActive ? 'active' : ''}">${picker.item(x)}</li>`).join('');
+  $('pickList').querySelectorAll('li').forEach((li) => { li.onclick = (e) => { if (!e.target.closest('a')) choosePick(+li.dataset.i); }; });
+  $('pickList').querySelector('li.active')?.scrollIntoView({ block: 'nearest' });
 }
-function pickFind(n) {
-  const i = findResults[n]; if (!i) return;
-  findDlg.close(); $('ticketId').value = i.key; send(ticketPrompt(i.key));
+function choosePick(n) {
+  const x = pickItems[n]; if (!x) return;
+  pickDlg.close(); picker.pick(x);
 }
-$('findQ').oninput = runFind;
-$('findScope').onchange = runFind;
-$('findQ').onkeydown = (e) => {
-  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && findResults.length) {
-    e.preventDefault(); findActive = (findActive + (e.key === 'ArrowDown' ? 1 : -1) + findResults.length) % findResults.length; renderFind();
-  } else if (e.key === 'Enter') { e.preventDefault(); pickFind(findActive); }
+$('pickQ').oninput = runPick;
+['findScope', 'findStatus', 'findMine'].forEach((id) => { $(id).onchange = runPick; });
+$('pickQ').onkeydown = (e) => {
+  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && pickItems.length) {
+    e.preventDefault(); pickActive = (pickActive + (e.key === 'ArrowDown' ? 1 : -1) + pickItems.length) % pickItems.length; renderPick();
+  } else if (e.key === 'Enter') { e.preventDefault(); choosePick(pickActive); }
 };
-$('findClose').onclick = () => findDlg.close();
-findDlg.addEventListener('click', (e) => { if (e.target === findDlg) findDlg.close(); });
+$('pickClose').onclick = () => pickDlg.close();
+pickDlg.addEventListener('click', (e) => { if (e.target === pickDlg) pickDlg.close(); });
 
 function renderPresets() {
   $('presets').innerHTML = '';
@@ -443,7 +487,7 @@ function renderPresets() {
     b.className = 'preset' + (p.board && !board ? ' needs' : '');
     b.innerHTML = `${esc(p.label)}<small>${esc(p.board && !board ? 'Choose "My board" first' : p.hint)}</small>`;
     b.onclick = () => {
-      if (p.board && !board) { boardEditing = true; renderBoard(); return; }
+      if (p.board && !board) { openPicker('board'); return; }
       send(typeof p.prompt === 'function' ? p.prompt(board) : p.prompt);
     };
     $('presets').appendChild(b);

@@ -417,6 +417,8 @@ const server = http.createServer(async (req, res) => {
       try {
         const out = await callDirect(DIRECT_TOOLS.issues, {
           query: q, max_results: 15, ...(/^[A-Za-z][A-Za-z0-9_]{0,49}$/.test(project) ? { project_key: project } : {}),
+          ...(['todo', 'in_progress', 'done', 'not_done'].includes(sp.get('status')) ? { status: sp.get('status') } : {}),
+          ...(sp.get('mine') === '1' ? { assigned_to_me: true } : {}),
         });
         return json(res, 200, { issues: out.issues || [], source: out.source || null });
       } catch (e) { return json(res, e.status || 500, { error: e.message }); }
