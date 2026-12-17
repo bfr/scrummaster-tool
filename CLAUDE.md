@@ -41,8 +41,8 @@ whether they are set. Check with e.g. `grep -c '^AZURE_API_KEY=.\+' .env`.
    from their answers (format: see `settings.example.json`; each value `"edit"`, `"view"` or `"hidden"`):
    - "Do you want to be able to view and edit the AI's standing instructions (the system prompt) in the app's ⚙ Settings?"
      → `systemPrompt`: `"edit"` (recommended for a Scrum Master using the app alone), `"view"` or `"hidden"`.
-   - "Should the app's ⚙ Settings let you switch on changes to Jira and Confluence (creating issues, comments, status changes,
-     pages)? Every change still waits for your Approve." → `allowWriteTools`: `"edit"` only if they clearly want it, otherwise `"view"`.
+   - "Should the app's ⚙ Settings let you switch on changes to Jira and Confluence (creating and editing issues, comments, status changes,
+     pages; also editing tickets in the ticket window)? Every change still waits for your Approve or Confirm." → `allowWriteTools`: `"edit"` only if they clearly want it, otherwise `"view"`.
    If they don't know, use `settings.example.json` as is (prompt editable, write access view-only). Say that the file can be
    changed later and that the app must be restarted after editing it. If `settings.json` exists, just tell them what it allows.
 6. **Start and verify:** offer to run `npm start` (in the background) and open http://localhost:3000.
@@ -109,9 +109,16 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
   - `GET /api/status`, `GET /api/models`, `GET /api/tools`, `GET`/`POST /api/settings` (server settings), `POST /api/chat` (body: `model`, `effort`, `history`, optional `board` and `language`;
     streams newline-delimited JSON events: `tool_call`, `approval_request`, `tool_result`, `notice`, `message`, `error`),
     `POST /api/approve` (`{id, approve}`: answers an `approval_request`).
-  - Direct, no-AI endpoints for the sidebar: `GET /api/boards?q=` (board picker) and `GET /api/issues/find?q=&project=` (ticket search).
+  - Direct, no-AI endpoints: `GET /api/boards?q=` (board picker), `GET /api/issues/find?q=&project=` (ticket search) and
+    `GET /api/issue?key=&board=` (ticket window: the issue plus `edit` = what Jira lets this user change, and `can` = what the app allows).
     They call only the read-only MCP tools named in `DIRECT_TOOLS` in `server.mjs` and return their `structuredContent`.
     Never add a write tool to `DIRECT_TOOLS` (direct calls skip the approval step) and never add a generic "call any tool" route.
+  - **The one exception to "every change goes through Approve":** `POST /api/issue/edit` (`editIssue()` in `server.mjs`), the ticket
+    window's Save. There the user's own "Confirm and save" click, after a review of the exact changes, is the approval. It may only run
+    the tools in `EDIT_TOOLS` (update title/description/story points, change status, add comment), only while write access is on
+    (`allowWrite()`), and the server checks every value itself. A description is only replaced when the MCP reports
+    `descriptionEditableAsText` (no images, tables, mentions…: turning it into text and back loses nothing) and it hasn't changed in Jira
+    meanwhile. Don't widen this route (other fields, other tools) without asking the user.
   - Listens on 127.0.0.1 only and rejects foreign Host/Origin headers. There is no login — keep it local.
 - `public/index.html` — the whole UI (CSS + JS inline). Chat history lives in the browser tab only.
   The board (sidebar section "Board & Ticket") is stored in the browser's `localStorage` and sent with every chat; `boardContext()` in `server.mjs`
@@ -129,9 +136,11 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
   bump `version` in its package.json, commit, `git tag vX.Y.Z`, push with tags, and update the URL here with
   `npm install https://github.com/bfr/atlassian-mcp/archive/refs/tags/vX.Y.Z.tar.gz` (and remove `JIRA_MCP_DIR`).
   It must stay general (no team-, project- or city-specific features); it's public, so never commit secrets or real data.
-  Tools (v1.3): whoami; Jira search, find issues (key/number/title words; status and assigned-to-me filters), issue, projects, find user, transitions; boards, sprints, sprint overview, ranked
+  Tools (v1.4): whoami; Jira search, find issues (key/number/title words; status and assigned-to-me filters), issue (also as structured data;
+  `edit_info`/`board_id` add what the user may change), projects, find user, transitions; boards, sprints, sprint overview, ranked
   backlog, velocity/sprint history, recent changes (stand-up), epic progress; Confluence search, page, child pages, spaces;
-  write tools (only with ALLOW_WRITE_TOOLS): create issue, comment, transition, create/update page.
+  write tools (only with ALLOW_WRITE_TOOLS): create issue, update issue (title, description, story points; story points through the
+  board's estimate when the field isn't on the edit screen), comment, transition, create/update page.
   Layout of that repo:
   - `server.mjs` (entry: config → tools → stdio), `src/config.mjs` (env validation), `src/http.mjs` (the only HTTP code:
     auth, timeout, retries, safe errors, no redirects), `src/tool.mjs` (input schemas + tool wrapper),
@@ -198,6 +207,11 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
   `label`/`hint` may also be functions of the board (e.g. "Active sprint" becomes "Board overview" when `b.type === 'kanban'`).
 - **Change the "Retrieve ticket" behaviour:** edit `ticketPrompt` in `public/index.html`. It currently asks the model to fetch the
   ticket (the MCP's `jira_get_issue` tool) and summarize it. The search pop-up: `PICKERS.ticket` (and `openPicker`/`runPick`).
+- **Ticket window (click a card on a kanban/sprint board):** `kanbanHtml()` gives every card with an issue key `data-key`; a click
+  (or Enter) calls `openIssue(key)` in `public/index.html`, which loads `/api/issue` and shows the ticket (`renderIssue()`, modes
+  view → edit → review). Edit shows only what both Jira and the app allow; "Review changes" lists the exact changes (`issueChanges()`)
+  and "Confirm and save" posts them (`saveIssue()`). "Edit in Jira ↗" opens the ticket in Jira for everything else (assignee,
+  priority, labels, rich descriptions). Story points use the chosen board when the field isn't on the project's edit screen.
 - **Settings (⚙ in the header):** dialog `#settingsDlg` in `public/index.html`; each option is a checkbox or select plus an entry in
   `SETTINGS` (`id`, localStorage `key`, default `def`, `apply(value)`); read one with `setting(id)`. Stored per browser. Options:
   Rich formatting (`#rich`), Answer language (`setLang`: auto/fi/sv/en, sent as `language` with each chat; `languageLine()` in

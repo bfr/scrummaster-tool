@@ -29,9 +29,13 @@ const ENV_ALLOW_WRITE = env.ALLOW_WRITE_TOOLS === 'true';
 const MAX_TOOL_ROUNDS = 8;
 const MAX_TOOL_RESULT_CHARS = 30000;
 const APPROVAL_TIMEOUT_MS = 5 * 60 * 1000; // an unanswered approval counts as "no"
-// Read-only MCP tools the UI may call directly, without the model (board picker, ticket search).
+// Read-only MCP tools the UI may call directly, without the model (board picker, ticket search, ticket window).
 // Never put a write tool here: direct calls skip the approval step.
-const DIRECT_TOOLS = { boards: 'jira_list_boards', issues: 'jira_find_issues' };
+const DIRECT_TOOLS = { boards: 'jira_list_boards', issues: 'jira_find_issues', issue: 'jira_get_issue' };
+// The only changes the browser may make without the model: the ticket window's Save (POST /api/issue/edit), where the
+// user's own Confirm click is the approval. Only these tools, only while write access is on, only the fields checked there.
+const EDIT_TOOLS = { update: 'jira_update_issue', transition: 'jira_transition_issue', comment: 'jira_add_comment' };
+const ISSUE_KEY = /^[A-Za-z][A-Za-z0-9_]{0,49}-\d{1,10}$/;
 
 const SYSTEM_PROMPT = `You are a helpful assistant for a Scrum Master in a City of Helsinki project team.
 You can use Jira and Confluence tools. Use them whenever the user asks about issues, sprints, boards, backlogs or documentation.
@@ -429,6 +433,57 @@ async function callDirect(name, args) {
   return res.structuredContent || {};
 }
 
+const canEdit = (name) => !!mcp && allowWrite() && mcpTools.some((t) => t.name === name);
+
+/** Run one of EDIT_TOOLS for the ticket window; returns the tool's text. */
+async function callEdit(name, args) {
+  const fail = (status, message) => Object.assign(new Error(message), { status });
+  if (!canEdit(name)) throw fail(403, 'Changes to Jira are switched off (⚙ Settings → Allow changes to Jira and Confluence).');
+  const res = await mcp.callTool({ name, arguments: args }, undefined, { timeout: 60000 });
+  const text = (res.content || []).map((c) => c.text || '').join(' ').slice(0, 1000);
+  if (res.isError) throw fail(502, text);
+  return text;
+}
+
+/** Ticket window Save: check every value here (never trust the browser), then change Jira in a fixed order. */
+async function editIssue(body) {
+  const bad = (message) => Object.assign(new Error(message), { status: 400 });
+  const { key, summary, description, descriptionBefore, storyPoints, boardId, transition, comment } = body || {};
+  if (typeof key !== 'string' || !ISSUE_KEY.test(key)) throw bad('Invalid issue key');
+  const update = { key };
+  if (summary !== undefined) {
+    if (typeof summary !== 'string' || !summary.trim() || summary.length > 255) throw bad('The title must be 1-255 characters');
+    update.summary = summary.trim();
+  }
+  if (description !== undefined) {
+    if (typeof description !== 'string' || description.length > 30000) throw bad('The description is too long');
+    // Re-check on the server: only plain descriptions may be replaced, and only if nobody changed it in the meantime.
+    const now = await callDirect(DIRECT_TOOLS.issue, { key, comments: 0 });
+    if (!now.descriptionEditableAsText) throw bad('This description has formatting the app cannot keep (images, tables, mentions…). Edit it in Jira.');
+    if (now.description !== descriptionBefore) throw Object.assign(new Error('The description was changed in Jira meanwhile. Reopen the ticket and try again.'), { status: 409 });
+    update.description = description;
+  }
+  if (storyPoints !== undefined) {
+    if (storyPoints !== null && !(typeof storyPoints === 'number' && storyPoints >= 0 && storyPoints <= 1000)) throw bad('Story points must be a number from 0 to 1000');
+    update.story_points = storyPoints;
+    if (boardId !== undefined) {
+      if (typeof boardId !== 'string' || !/^\d{1,20}$/.test(boardId)) throw bad('Invalid board id');
+      update.board_id = boardId;
+    }
+  }
+  if (transition !== undefined && (typeof transition !== 'string' || !/^\d{1,10}$/.test(transition))) throw bad('Invalid status change');
+  if (comment !== undefined && (typeof comment !== 'string' || !comment.trim() || comment.length > 30000)) throw bad('The comment must be 1-30,000 characters');
+
+  const done = [];
+  try {
+    if (Object.keys(update).length > 1) done.push(await callEdit(EDIT_TOOLS.update, update));
+    if (transition !== undefined) done.push(await callEdit(EDIT_TOOLS.transition, { key, transition }));
+    if (comment !== undefined) done.push(await callEdit(EDIT_TOOLS.comment, { key, body: comment.trim() }));
+  } catch (e) { throw Object.assign(e, { done }); }
+  console.log(`Ticket window changed ${key.toUpperCase()} (${done.length} step${done.length === 1 ? '' : 's'})`);
+  return done;
+}
+
 // Settings → Answer language (anything else = answer in the language of the question).
 const LANGUAGES = { fi: 'Finnish', sv: 'Swedish', en: 'English' };
 const languageLine = (l) => (LANGUAGES[l] ? `\nAlways answer in ${LANGUAGES[l]}, whatever language the question is in (Jira text stays as it is).` : '');
@@ -564,6 +619,21 @@ const server = http.createServer(async (req, res) => {
         });
         return json(res, 200, { issues: out.issues || [], source: out.source || null });
       } catch (e) { return json(res, e.status || 500, { error: e.message }); }
+    }
+    if (req.method === 'GET' && pathname === '/api/issue') {
+      const sp = new URL(req.url, 'http://localhost').searchParams;
+      const key = (sp.get('key') || '').trim(), boardId = sp.get('board') || '';
+      if (!ISSUE_KEY.test(key)) return json(res, 400, { error: 'Invalid issue key' });
+      try {
+        // The chosen board lets story points be changed like on Jira's boards, when the field isn't on the edit screen.
+        const issue = await callDirect(DIRECT_TOOLS.issue, { key, comments: 10, edit_info: true, ...(/^\d{1,20}$/.test(boardId) ? { board_id: boardId } : {}) });
+        const can = { update: canEdit(EDIT_TOOLS.update), transition: canEdit(EDIT_TOOLS.transition), comment: canEdit(EDIT_TOOLS.comment) };
+        return json(res, 200, { issue, can, writeOff: !allowWrite() });
+      } catch (e) { return json(res, e.status || 500, { error: e.message }); }
+    }
+    if (req.method === 'POST' && pathname === '/api/issue/edit') {
+      try { return json(res, 200, { done: await editIssue(await readBody(req, 200_000)) }); }
+      catch (e) { return json(res, e.status || 500, { error: e.message, done: e.done || [] }); }
     }
     if (req.method === 'POST' && pathname === '/api/approve') {
       const { id, approve } = await readBody(req, 10_000);

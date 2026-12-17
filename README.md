@@ -21,9 +21,10 @@ It is meant as a **template**: a simple, working starting point that you extend 
 - **Board & Ticket** (sidebar): pick your team's board once in a search pop-up (by name or project key; the same pop-up as the ticket search); the browser remembers it and the assistant uses it. The × in the board box clears it (the × in the ticket field clears the text)
 - **Quick-task buttons** with predefined prompts, e.g. *Daily stand-up* (what changed on your board since the last working day), active sprint, backlog, velocity
 - **Ticket search:** type a key (`ABC-123`, or just `123` for your board's project) or words from the title and press the magnifier button (or Enter); pick the ticket from the list (an exact key is first, so Enter opens it). Optionally only one status (to do / in progress / done / not done) or only tickets assigned to you
+- **Ticket window:** click a card on a board in an answer (sprint or Kanban overview) to see the whole ticket: fields, description, subtasks, links and latest comments, read straight from Jira (no AI). With changes switched on (⚙ Settings) you can edit the title, status and story points, add a comment, and edit the description when it is plain enough to keep its formatting (no images, tables or mentions). **Review changes** shows exactly what will change; nothing is saved before **Confirm and save**. **Edit in Jira ↗** opens the ticket in Jira for everything else
 - **GDPR flag:** each model is marked "EU data zone" or "not confirmed EU" (global deployments may process data outside the EU)
 - **Refresh models and regions** button opens a dialog: *refresh from API* (works for everyone) or *refresh from Azure CLI* (greyed out unless `az` is installed and signed in). The az option: with the `az` CLI installed, `az login` done and read access to the Foundry resource, it reads each deployment's real SKU (EU data zone / Global / Regional) and remembers it in the git-ignored `.az-models.json`. Without it the built-in list is used
-- Read-only by default: the model can only use MCP tools that read data. If changes are turned on (`ALLOW_WRITE_TOOLS=true`), every change waits for you to click **Approve**
+- Read-only by default: the model can only use MCP tools that read data. If changes are turned on (`ALLOW_WRITE_TOOLS=true` or ⚙ Settings), every change the AI wants to make waits for you to click **Approve**, and changes in the ticket window wait for **Confirm and save**
 
 ## Easiest way to get started: let Claude set it up
 
@@ -89,7 +90,7 @@ Click **Check connection** in the app to confirm Atlassian works. If something i
 { "systemPrompt": "edit", "allowWriteTools": "view" }
 ```
 
-Each value is `"edit"`, `"view"` (shown, read-only) or `"hidden"`. Without the file both are view-only. Changes made in the app are saved in `.local-settings.json`; *Reset to default* restores the built-in prompt.
+Each value is `"edit"`, `"view"` (shown, read-only) or `"hidden"`. Without the file both are view-only. Changes made in the app are saved in `.local-settings.json`; *Reset to default* restores the built-in prompt. **Allow changes** covers both the AI's changes (each one waits for Approve) and the **Edit** button in the ticket window.
 
 ## Customising
 
@@ -131,5 +132,6 @@ without this app. The app installs a fixed release of it (see `atlassian-mcp` in
   default, and why it only gets the Atlassian settings (never the Azure key). See [its security notes](https://github.com/bfr/atlassian-mcp#security).
 - Text in issues and pages comes from other people; the assistant is told to treat it as data.
 - With changes turned on, the app itself (not the AI) stops before every tool that changes data and shows exactly what would be sent; nothing happens until you click Approve (no answer in 5 minutes = rejected).
+- The ticket window is the only place where the app changes Jira without the AI: only title, description, story points, status and new comments, only with changes turned on, and only after you confirm the listed changes. The server checks every value and refuses to replace a description that has formatting it can't keep.
 - The board picker and ticket search call two fixed read-only tools directly, without the AI.
 - Chat history exists only in the browser tab.

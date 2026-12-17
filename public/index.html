@@ -131,6 +131,26 @@
   .kanban .col.k-blocked { --c: var(--err); } .kanban .col.k-done { --c: var(--ok); }
   .kanban .card { background: var(--panel); border: 1px solid var(--border); border-left: 3px solid var(--c); border-radius: 8px; padding: 6px 8px; font-size: 12.5px; margin-bottom: 6px; box-shadow: 0 1px 4px #0003; }
   .kanban .more { font-size: 12px; color: var(--c); padding: 2px 4px; }
+  .kanban .card[data-key] { cursor: pointer; transition: border-color .15s, transform .15s; }
+  .kanban .card[data-key]:hover, .kanban .card[data-key]:focus-visible { border-color: var(--accent); transform: translateY(-1px); outline: none; }
+  /* Ticket window (click a card) */
+  dialog.issue { width: min(780px, 95vw); max-height: 90vh; overflow-y: auto; }
+  .issue-head { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+  .issue-head h3 { margin: 0; } .issue-head a { color: var(--accent); white-space: nowrap; font-size: 13px; }
+  .issue-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; font-size: 12.5px; }
+  .issue-meta span { background: var(--panel2); border: 1px solid var(--border); border-radius: 999px; padding: 1px 9px; }
+  .issue-meta .st { margin: 0; }
+  #issueDlg h4 { margin: 14px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+  #issueDlg .msg { max-width: none; width: auto; padding: 10px 12px; }
+  #issueDlg .ikey { color: var(--accent); cursor: pointer; font-weight: 600; }
+  .icomment { border-top: 1px solid var(--border); padding-top: 6px; margin-top: 8px; } .icomment > small { color: var(--muted); }
+  .iform label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+  .iform input, .iform select, .iform textarea { width: 100%; background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; font: inherit; font-size: 14px; }
+  .iform textarea { min-height: 90px; resize: vertical; } .iform textarea#iDesc { min-height: 200px; font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+  .iform input:disabled, .iform select:disabled { opacity: .6; }
+  .ireview { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+  .ireview li { background: var(--panel2); border: 1px solid var(--border); border-left: 3px solid var(--warn); border-radius: 8px; padding: 8px 10px; font-size: 13.5px; white-space: pre-wrap; }
+  #issueActions { gap: 8px; align-items: center; } #issueActions .muted { margin: 0 auto 0 0; }
   .pbars { margin: .6em 0; display: grid; grid-template-columns: max-content 1fr max-content; gap: 6px 10px; align-items: center; font-size: 13px; }
   .pbars .bar { height: 10px; background: var(--panel2); border-radius: 999px; overflow: hidden; min-width: 120px; }
   .pbars .bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 999px; }
@@ -339,6 +359,14 @@
   <div class="dlg-actions"><button class="ghost" id="settingsClose">Close</button></div>
 </dialog>
 
+<!-- Ticket window: opens when a card on a kanban/sprint board is clicked. Read from Jira directly (no AI); editing only when the server allows it. -->
+<dialog id="issueDlg" class="issue">
+  <div class="issue-head"><h3 id="issueTitle"></h3><a id="issueJira" target="_blank" rel="noopener">Edit in Jira ↗</a></div>
+  <div id="issueBody"></div>
+  <div class="muted" id="issueMsg"></div>
+  <div class="dlg-actions" id="issueActions"></div>
+</dialog>
+
 <dialog id="refreshDlg">
   <h3>Refresh models</h3>
   <button class="opt" id="optApi">
@@ -451,6 +479,8 @@ function md(src) {
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>')
+    .replace(/(^|[\s(])_([^_\s][^_]*?)_(?=$|[\s).,;:!?])/g, '$1<em>$2</em>')
+    .replace(/~~([^~]+)~~/g, '<del>$1</del>')
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
     .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
   const fenced = (lang, c) => lang === 'kanban' ? kanbanHtml(c, inline) : lang === 'progress' ? progressHtml(c, inline) : `<pre><code>${c}</code></pre>`;
@@ -500,6 +530,7 @@ const isTableStart = (lines, i) => (lines[i] || '').includes('|') && /^\s*\|?\s*
 const KANBAN_COL = /^\s*(?:#{1,4}\s*)?\S.*\{(?:todo|progress|review|blocked|done)\}\s*$/;
 // Blank lines inside an unfenced kanban: keep going if the next non-blank line is another column or card.
 const KANBAN_NEXT = (lines, i) => { while (i < lines.length && !lines[i].trim()) i++; return i < lines.length && (KANBAN_COL.test(lines[i]) || /^\s*[-*]\s+/.test(lines[i])); };
+const ISSUE_KEY_RE = /\b([A-Z][A-Z0-9_]{0,49}-\d{1,10})\b/;
 // ```kanban: "## Column {tag}" lines start columns, "- card" lines are cards. Input is already HTML-escaped.
 function kanbanHtml(c, inline) {
   const cols = [];
@@ -510,7 +541,11 @@ function kanbanHtml(c, inline) {
   }
   if (!cols.length) return `<pre><code>${c}</code></pre>`;
   return '<div class="kanban">' + cols.map((col) => `<div class="col ${col.tag}"><h4>${inline(col.title)}</h4>`
-    + col.cards.map((x) => /^\+\s*\d+/.test(x) ? `<div class="more">${inline(x)}</div>` : `<div class="card">${inline(x)}</div>`).join('') + '</div>').join('') + '</div>';
+    + col.cards.map((x) => {
+      if (/^\+\s*\d+/.test(x)) return `<div class="more">${inline(x)}</div>`;
+      const key = x.match(ISSUE_KEY_RE)?.[1]; // a card with an issue key opens the ticket window when clicked
+      return key ? `<div class="card" data-key="${key}" tabindex="0" title="Click for details">${inline(x)}</div>` : `<div class="card">${inline(x)}</div>`;
+    }).join('') + '</div>').join('') + '</div>';
 }
 // ```progress: "label | value | total" per line.
 function progressHtml(c, inline) {
@@ -752,6 +787,140 @@ function showTicket(t) {
 }
 $('ticketShown').onclick = () => openPicker('ticket');
 $('ticketClear').onclick = () => { showTicket(null); $('ticketId').focus(); };
+
+// ─── Ticket window: click a card on a kanban/sprint board. Reads the ticket straight from Jira (GET /api/issue, no AI).
+// Edit → Review changes → Confirm and save (POST /api/issue/edit). The server decides what may change (write access on in
+// ⚙ Settings and the user's own Jira rights); this window only hides what the server says isn't possible.
+const issueDlg = $('issueDlg');
+let iv = null; // { issue, can, writeOff, mode: 'view' | 'edit' | 'review', draft }
+$('log').addEventListener('click', (e) => {
+  const card = e.target.closest('.card[data-key]');
+  if (!card || (e.target.closest('a') && (e.metaKey || e.ctrlKey || e.shiftKey))) return; // Cmd/Ctrl-click on a link still opens Jira
+  e.preventDefault(); openIssue(card.dataset.key);
+});
+$('log').addEventListener('keydown', (e) => {
+  const card = e.target.closest?.('.card[data-key]');
+  if (card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openIssue(card.dataset.key); }
+});
+$('issueBody').addEventListener('click', (e) => { const k = e.target.closest('.ikey'); if (k && iv?.mode === 'view') openIssue(k.dataset.key); });
+
+async function openIssue(key, note = '') {
+  iv = null;
+  $('issueTitle').textContent = key; $('issueJira').hidden = true;
+  $('issueBody').innerHTML = ''; $('issueActions').innerHTML = '<button class="ghost" id="iClose">Close</button>';
+  $('iClose').onclick = () => issueDlg.close();
+  $('issueMsg').textContent = 'Loading…';
+  if (!issueDlg.open) issueDlg.showModal();
+  const r = await getJson('/api/issue?key=' + encodeURIComponent(key) + (board?.id ? '&board=' + encodeURIComponent(board.id) : ''));
+  if (r.error) { $('issueMsg').textContent = '⚠ ' + r.error; return; }
+  iv = { ...r, mode: 'view' };
+  renderIssue(note);
+}
+
+const field = (label, html) => `<label>${label}</label>${html}`;
+const ikey = (k) => `<span class="ikey" data-key="${esc(String(k))}">${esc(String(k))}</span>`;
+const istr = (v) => esc(String(v ?? ''));
+const day = (iso) => (iso ? String(iso).slice(0, 10) : '-');
+
+function renderIssue(note = '') {
+  const { issue: t, can, writeOff, mode } = iv, ed = t.edit || {};
+  $('issueTitle').textContent = `${t.key} · ${t.summary || ''}`;
+  if (/^https:\/\//.test(t.url || '')) { $('issueJira').href = t.url; $('issueJira').hidden = false; }
+  $('issueMsg').textContent = note;
+  const allowed = {
+    summary: can.update && ed.summary, points: can.update && ed.storyPoints,
+    desc: can.update && ed.description && t.descriptionEditableAsText,
+    status: can.transition && ed.transitions?.length > 0, comment: can.comment && ed.comment,
+  };
+  const canAny = Object.values(allowed).some(Boolean);
+  let body = '', actions = '';
+  if (mode === 'view') {
+    body = '<div class="issue-meta">'
+      + `<span class="st ${istr(t.statusCategory)}">${istr(t.status || '?')}</span>`
+      + [t.type, t.priority && 'Priority ' + t.priority, t.storyPoints != null && t.storyPoints + ' SP',
+        'Assignee: ' + (t.assignee || 'unassigned'), t.reporter && 'Reporter: ' + t.reporter].filter(Boolean).map((x) => `<span>${istr(x)}</span>`).join('')
+      + (t.parent ? `<span>Parent ${ikey(t.parent.key)} ${istr(t.parent.summary)}</span>` : '')
+      + (t.labels?.length ? `<span>${istr(t.labels.join(', '))}</span>` : '')
+      + `<span>Created ${day(t.created)} · Updated ${day(t.updated)}${t.due ? ' · Due ' + day(t.due) : ''}</span></div>`
+      + `<h4>Description</h4><div class="msg">${t.description ? md(t.description) : '<p class="muted">No description.</p>'}</div>`
+      + (t.subtasks?.length ? '<h4>Subtasks</h4><ul>' + t.subtasks.map((x) => `<li>${ikey(x.key)} <span class="st">${istr(x.status)}</span>${istr(x.summary)}</li>`).join('') + '</ul>' : '')
+      + (t.links?.length ? '<h4>Links</h4><ul>' + t.links.map((x) => `<li>${istr(x.relation)} ${x.key ? ikey(x.key) : '?'} <span class="st">${istr(x.status)}</span>${istr(x.summary)}</li>`).join('') + '</ul>' : '')
+      + `<h4>Comments${t.commentTotal > (t.comments?.length || 0) ? ` (latest ${t.comments.length} of ${t.commentTotal})` : ''}</h4>`
+      + (t.comments?.length ? t.comments.map((c) => `<div class="icomment"><small><b>${istr(c.author || '?')}</b> · ${day(c.created)}</small><div class="msg">${md(c.body || '')}</div></div>`).join('') : '<p class="muted">No comments.</p>');
+    const why = writeOff ? 'Changes are switched off (⚙ Settings → Allow changes to Jira and Confluence).'
+      : canAny ? '' : 'Your Jira account cannot change this ticket.';
+    actions = `<span class="muted">${why}</span>${canAny ? '<button class="primary" id="iEdit">Edit</button>' : ''}<button class="ghost" id="iClose">Close</button>`;
+  } else if (mode === 'edit') {
+    const d = iv.draft, dis = (ok) => (ok ? '' : ' disabled title="Not changeable here"');
+    body = '<div class="iform">'
+      + field('Title', `<input id="iSummary" maxlength="255" value="${istr(d.summary)}"${dis(allowed.summary)}>`)
+      + field('Status', `<select id="iStatus"${dis(allowed.status)}><option value="">${istr(t.status)} (no change)</option>`
+        + (ed.transitions || []).map((x) => `<option value="${istr(x.id)}"${x.id === d.transition ? ' selected' : ''}>${istr(x.name)}${x.to && x.to !== x.name ? ' → ' + istr(x.to) : ''}</option>`).join('') + '</select>')
+      + field('Story points', `<input id="iPoints" type="number" min="0" max="1000" step="0.5" value="${d.points ?? ''}"${dis(allowed.points)}>`)
+      + (allowed.desc
+        ? field('Description <small>(**bold**, _italic_, `code`, [link](https://…), - lists, ## headings)</small>', `<textarea id="iDesc">${istr(d.description)}</textarea>`)
+        : field('Description', `<p class="muted">${can.update && ed.description ? 'This description has images, tables, mentions or other formatting the app can\'t keep: edit it in Jira.' : 'Not changeable here.'}</p>`))
+      + (allowed.comment ? field('Add a comment', `<textarea id="iComment" placeholder="Optional">${istr(d.comment)}</textarea>`) : '')
+      + '</div>';
+    actions = '<span class="muted">Nothing is saved before you confirm.</span><button class="ghost" id="iCancel">Cancel</button><button class="primary" id="iReview">Review changes</button>';
+  } else { // review
+    const ch = issueChanges();
+    body = '<p>These changes will be made in Jira:</p><ul class="ireview">' + ch.lines.map((l) => `<li>${l}</li>`).join('') + '</ul>';
+    actions = '<span class="muted"></span><button class="ghost" id="iBack">Back</button><button class="primary" id="iSave">Confirm and save</button>';
+  }
+  $('issueBody').innerHTML = body;
+  $('issueActions').innerHTML = actions;
+  issueDlg.scrollTop = 0;
+  const on = (id, fn) => { if ($(id)) $(id).onclick = fn; };
+  on('iClose', () => issueDlg.close());
+  on('iEdit', () => { iv.draft = { summary: t.summary || '', transition: '', points: t.storyPoints, description: t.description || '', comment: '' }; iv.mode = 'edit'; renderIssue(); });
+  on('iCancel', () => { iv.mode = 'view'; renderIssue(); });
+  on('iReview', () => { readDraft(); if (!issueChanges().lines.length) { $('issueMsg').textContent = 'Nothing has changed yet.'; return; } iv.mode = 'review'; renderIssue(); });
+  on('iBack', () => { iv.mode = 'edit'; renderIssue(); });
+  on('iSave', saveIssue);
+}
+
+function readDraft() {
+  const v = (id) => $(id) && !$(id).disabled ? $(id).value : undefined, d = iv.draft;
+  if (v('iSummary') !== undefined) d.summary = v('iSummary');
+  if (v('iStatus') !== undefined) d.transition = v('iStatus');
+  if (v('iPoints') !== undefined) d.points = v('iPoints') === '' ? null : Number(v('iPoints'));
+  if (v('iDesc') !== undefined) d.description = v('iDesc');
+  if (v('iComment') !== undefined) d.comment = v('iComment');
+}
+
+// What differs from the ticket as loaded: the request body for the server and the lines shown in "Review changes".
+function issueChanges() {
+  const t = iv.issue, d = iv.draft, body = { key: t.key }, lines = [];
+  if (d.summary.trim() && d.summary.trim() !== (t.summary || '')) { body.summary = d.summary.trim(); lines.push(`<b>Title:</b> ${istr(t.summary)} → ${istr(body.summary)}`); }
+  if (d.transition) {
+    const x = t.edit.transitions.find((y) => y.id === d.transition);
+    body.transition = d.transition; lines.push(`<b>Status:</b> ${istr(t.status)} → ${istr(x?.to || x?.name)}`);
+  }
+  if (d.points !== t.storyPoints && !(d.points == null && t.storyPoints == null) && !Number.isNaN(d.points)) {
+    body.storyPoints = d.points; if (board?.id) body.boardId = String(board.id); lines.push(`<b>Story points:</b> ${t.storyPoints ?? '-'} → ${d.points ?? '-'}`);
+  }
+  if (d.description !== (t.description || '')) {
+    body.description = d.description; body.descriptionBefore = t.description || '';
+    lines.push(`<b>Description</b> replaced with:\n${istr(d.description.length > 600 ? d.description.slice(0, 600) + '…' : d.description)}`);
+  }
+  if (d.comment.trim()) { body.comment = d.comment.trim(); lines.push(`<b>New comment:</b>\n${istr(body.comment)}`); }
+  return { body, lines };
+}
+
+async function saveIssue() {
+  $('iSave').disabled = true; $('issueMsg').textContent = 'Saving…';
+  const r = await fetch('/api/issue/edit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(issueChanges().body) })
+    .then(async (x) => ({ ok: x.ok, ...(await x.json().catch(() => ({}))) })).catch((e) => ({ error: e.message, done: [] }));
+  if (!r.ok) {
+    const partly = r.done?.length ? ` Already done: ${r.done.join(' ')}` : ' Nothing was changed.';
+    $('issueMsg').textContent = '⚠ ' + (r.error || 'Saving failed.') + partly;
+    $('iSave').disabled = false;
+    if (r.done?.length) $('iSave').hidden = true; // some steps went through: reopen the ticket rather than repeat them
+    return;
+  }
+  openIssue(iv.issue.key, '✅ Saved in Jira. Boards already shown in the chat don\'t update by themselves.');
+}
 
 // ─── One search pop-up for both "Choose your board" and "Find a ticket" (direct Jira lookups; no AI involved) ───
 // Each picker: title, placeholder, filters (show the ticket filters?), search(q) → { items, msg } or { error }, item(x) → HTML, pick(x).
