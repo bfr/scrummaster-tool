@@ -197,10 +197,12 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
 - **MCP process:** if it crashes, `connectMcp()` restarts it up to 5 times with growing delays. `/api/chat` accepts only
   plain `user`/`assistant` messages from the browser.
 - **Usage and costs:** `callModel()` and `probeReasoning()` call `recordUsage()` after every successful Azure call, which appends one line
-  to `usage.jsonl` (git-ignored): time, deployment, `kind` (`chat` or `check`) and tokens (`input`, `cached`, `output`, `reasoning`). Never
-  prompts or answers. Costs are computed when shown (`costOf()`, `usageReport()`), from `model-prices.json` (per 1M tokens: `input`,
-  `cached_input`, `output`; `deployments` maps deployment names to price entries, `null` = no price), so a corrected price also fixes past
-  costs. Cached tokens are part of input and billed at `cached_input`; reasoning tokens are part of output. The file is reread for every
+  to `usage.jsonl` (git-ignored): time, deployment, `kind` (`chat` or `check`) and tokens (`input`, `cached`, `cacheWrite`, `output`,
+  `reasoning`, from the Responses API's `usage`, incl. `input_tokens_details.cached_tokens`/`cache_write_tokens`). Never prompts or
+  answers. Costs are computed when shown (`costOf()`, `usageReport()`), from `model-prices.json` (per 1M tokens: `input`, `cached_input`,
+  `cache_write` (30-minute writes; only some models), `output`; `deployments` maps deployment names to price entries, `null` = no price),
+  so a corrected price also fixes past costs. Cached and cache-write tokens are part of input and billed at their own prices (cache writes
+  cost more than plain input on GPT-6.x/5.6); reasoning tokens are part of output. The file is reread for every
   answer and when the Usage window opens (no restart). The UI: header button → `#usageDlg` (`openUsage()`/`renderUsage()`, today / this
   month / all time, per deployment and total) and the cost at the end of each answer's token line. Prices are Azure's EUR list
   (https://azure.microsoft.com/en-us/pricing/details/azure-openai/#pricing), standard tier, with separate Global and Data Zone entries;

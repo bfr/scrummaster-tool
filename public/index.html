@@ -988,10 +988,12 @@ function renderUsage() {
   const period = document.querySelector('input[name="usagePeriod"]:checked').value;
   const p = d.periods[period], cur = d.currency;
   const cost = (m) => (m.priced === false ? '<span class="muted" title="No price in model-prices.json">no price</span>' : esc(money(m.cost, cur)));
-  const row = (m, name) => `<td>${name}</td><td>${num(m.calls)}</td><td>${num(m.input)}</td><td>${num(m.cached)}</td><td>${num(m.output)}</td><td>${cost(m)}</td>`;
+  const writes = p.total.cacheWrite > 0; // the "cache writes" column only when some model reported them
+  const row = (m, name) => `<td>${name}</td><td>${num(m.calls)}</td><td>${num(m.input)}</td><td>${num(m.cached)}</td>`
+    + (writes ? `<td>${num(m.cacheWrite || 0)}</td>` : '') + `<td>${num(m.output)}</td><td>${cost(m)}</td>`;
   $('usageBody').innerHTML = !p.models.length ? '<p class="muted">No model calls in this period.</p>'
     : `<p class="big">${esc(money(p.total.cost, cur))} <small>${num(p.total.input + p.total.output)} tokens in ${num(p.total.calls)} model calls</small></p>`
-      + '<table><thead><tr><th>Model</th><th>Calls</th><th>Input</th><th>of which cached</th><th>Output</th><th>Cost</th></tr></thead><tbody>'
+      + '<table><thead><tr><th>Model</th><th>Calls</th><th>Input</th><th title="Read from the prompt cache (cheaper)">of which cached</th>' + (writes ? '<th title="Written to the prompt cache (some models charge extra)">cache writes</th>' : '') + '<th>Output</th><th>Cost</th></tr></thead><tbody>'
       + p.models.map((m) => `<tr>${row(m, esc(m.model))}</tr>`).join('') + '</tbody>'
       + (p.models.length > 1 ? `<tfoot><tr>${row(p.total, 'Total')}</tr></tfoot>` : '') + '</table>';
   $('usageNotes').innerHTML = [

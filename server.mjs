@@ -158,7 +158,8 @@ async function saveServerSettings(body) {
 // ───────────────────────── Usage and costs (header button, Usage window) ─────────────────────────
 // Every model call is appended to usage.jsonl (git-ignored): time, deployment, kind ('chat' or 'check' = reasoning-level probe)
 // and tokens. No prompts or answers. Costs are worked out when shown, from model-prices.json (per 1M tokens), so fixing a
-// price also fixes past costs. Cached input tokens are part of input_tokens; reasoning tokens are part of output_tokens.
+// price also fixes past costs. Cached (read from the prompt cache) and cache-write tokens are both part of input_tokens and have
+// their own prices (cached_input, cache_write; only some models charge for cache writes). Reasoning tokens are part of output_tokens.
 const USAGE_FILE = join(here, 'usage.jsonl'), PRICES_FILE = join(here, 'model-prices.json');
 let prices = { models: {}, deployments: {} };
 async function loadPrices() {
@@ -174,11 +175,13 @@ function priceOf(deployment) {
 function costOf(deployment, u) {
   const p = priceOf(deployment);
   if (!p) return null;
-  const cached = Math.min(u.cached || 0, u.input || 0);
-  return (((u.input || 0) - cached) * p.input + cached * (p.cached_input ?? p.input) + (u.output || 0) * p.output) / 1e6;
+  const input = u.input || 0, cached = Math.min(u.cached || 0, input), written = Math.min(u.cacheWrite || 0, input - cached);
+  return ((input - cached - written) * p.input + cached * (p.cached_input ?? p.input) + written * (p.cache_write ?? p.input)
+    + (u.output || 0) * p.output) / 1e6;
 }
 const usageOf = (json) => ({
   input: json?.usage?.input_tokens || 0, cached: json?.usage?.input_tokens_details?.cached_tokens || 0,
+  cacheWrite: json?.usage?.input_tokens_details?.cache_write_tokens || 0,
   output: json?.usage?.output_tokens || 0, reasoning: json?.usage?.output_tokens_details?.reasoning_tokens || 0,
 });
 function recordUsage(model, kind, u) {
@@ -203,9 +206,9 @@ async function usageReport() {
     since ??= r.t;
     const day = localDay(new Date(r.t));
     const add = (map) => {
-      const row = map.get(r.model) || { model: r.model, calls: 0, input: 0, cached: 0, output: 0, reasoning: 0, cost: 0, priced: !!priceOf(r.model) };
+      const row = map.get(r.model) || { model: r.model, calls: 0, input: 0, cached: 0, cacheWrite: 0, output: 0, reasoning: 0, cost: 0, priced: !!priceOf(r.model) };
       row.calls++;
-      for (const k of ['input', 'cached', 'output', 'reasoning']) row[k] += Number(r[k]) || 0;
+      for (const k of ['input', 'cached', 'cacheWrite', 'output', 'reasoning']) row[k] += Number(r[k]) || 0;
       row.cost += costOf(r.model, r) || 0;
       map.set(r.model, row);
     };
@@ -215,7 +218,7 @@ async function usageReport() {
   }
   const summary = (map) => {
     const models = [...map.values()].sort((a, b) => b.cost - a.cost || b.input + b.output - a.input - a.output);
-    const total = { calls: 0, input: 0, cached: 0, output: 0, reasoning: 0, cost: 0 };
+    const total = { calls: 0, input: 0, cached: 0, cacheWrite: 0, output: 0, reasoning: 0, cost: 0 };
     for (const m of models) for (const k of Object.keys(total)) total[k] += m[k];
     return { models, total, unpriced: models.filter((m) => !m.priced).map((m) => m.model) };
   };
@@ -568,7 +571,7 @@ async function chat({ model, effort, history, board, language }, emit, signal) {
   const instructions = systemPrompt() + (canWrite ? WRITE_MODE_PROMPT : READ_ONLY_PROMPT) + boardContext(board) + languageLine(language);
   const input = history.map((m) => ({ role: m.role, content: m.content }));
   const tools = mcp ? toOpenAiTools() : [];
-  let usage = { prompt_tokens: 0, completion_tokens: 0, cached_tokens: 0 };
+  let usage = { prompt_tokens: 0, completion_tokens: 0, cached_tokens: 0, cache_write_tokens: 0 };
   await loadPrices(); // so price edits count without a restart
 
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
@@ -578,6 +581,7 @@ async function chat({ model, effort, history, board, language }, emit, signal) {
     usage.prompt_tokens += json.usage?.input_tokens || 0;
     usage.completion_tokens += json.usage?.output_tokens || 0;
     usage.cached_tokens += json.usage?.input_tokens_details?.cached_tokens || 0;
+    usage.cache_write_tokens += json.usage?.input_tokens_details?.cache_write_tokens || 0;
     const output = json.output || [];
     const calls = output.filter((o) => o.type === 'function_call');
     const text = output.filter((o) => o.type === 'message')
@@ -585,7 +589,7 @@ async function chat({ model, effort, history, board, language }, emit, signal) {
 
     if (!calls.length) {
       if (!text && json.status === 'incomplete') throw new Error(`The model stopped before answering (${json.incomplete_details?.reason || 'incomplete'}).`);
-      const cost = costOf(model, { input: usage.prompt_tokens, cached: usage.cached_tokens, output: usage.completion_tokens });
+      const cost = costOf(model, { input: usage.prompt_tokens, cached: usage.cached_tokens, cacheWrite: usage.cache_write_tokens, output: usage.completion_tokens });
       emit({ type: 'message', content: text, usage: { ...usage, cost, currency: prices.currency } });
       return;
     }

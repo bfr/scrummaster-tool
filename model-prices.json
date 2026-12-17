@@ -1,9 +1,8 @@
 {
-  "_comment": "Prices for the app's Usage window, in EUR per 1 million tokens (Azure OpenAI standard pricing; flex, priority and batch prices are not used). \"deployments\" maps each Azure deployment name to an entry in \"models\"; pick the entry that matches how the deployment is deployed (Global, Data Zone or Regional SKU, see the Refresh models dialog) and, for models with a short/long price, the short-context one. A deployment not listed in \"deployments\" is looked up by its own name; null = no price known (only tokens are shown). The app rereads this file for every answer and when the Usage window opens.",
+  "_comment": "Prices for the app's Usage window, in EUR per 1 million tokens (Azure OpenAI standard pricing: input, cached_input, cache_write = the default 30-minute cache writes, output; flex, priority and batch prices are not used). \"deployments\" maps each Azure deployment name to an entry in \"models\"; pick the entry that matches how the deployment is deployed (Global, Data Zone or Regional SKU, see the Refresh models dialog) and, for models with a short/long price, the short-context one. A deployment not listed in \"deployments\" is looked up by its own name; null = no price known (only tokens are shown). The app rereads this file for every answer and when the Usage window opens.",
   "currency": "EUR",
   "checked": "2026-12-18",
   "source": "https://azure.microsoft.com/en-us/pricing/details/azure-openai/#pricing",
-  "price_note": "Cache-write prices (some GPT-6 models) are not included: Azure does not report cache writes per call.",
   "deployments": {
     "gpt-4o": "gpt-4o-2024-11-20-global",
     "gpt-5": "gpt-5-datazone",
@@ -30,240 +29,280 @@
       "name": "GPT-6.2 Astra (short context) Global",
       "input": 7.3,
       "cached_input": 0.37,
+      "cache_write": 9.12,
       "output": 36.47
     },
     "gpt-6.2-astra-short-datazone": {
       "name": "GPT-6.2 Astra (short context) Data Zone",
       "input": 8.76,
       "cached_input": 0.44,
+      "cache_write": 10.94,
       "output": 43.76
     },
     "gpt-6.2-astra-long-global": {
       "name": "GPT-6.2 Astra (long context) Global",
       "input": 14.59,
       "cached_input": 0.73,
+      "cache_write": 18.24,
       "output": 54.7
     },
     "gpt-6.2-astra-long-datazone": {
       "name": "GPT-6.2 Astra (long context) Data Zone",
       "input": 17.51,
       "cached_input": 0.88,
+      "cache_write": 21.88,
       "output": 65.64
     },
     "gpt-6.2-sol-short-global": {
       "name": "GPT-6.2 Sol (short context) Global",
       "input": 1.83,
       "cached_input": 0.1,
+      "cache_write": 2.28,
       "output": 9.12
     },
     "gpt-6.2-sol-short-datazone": {
       "name": "GPT-6.2 Sol (short context) Data Zone",
       "input": 2.19,
       "cached_input": 0.11,
+      "cache_write": 2.74,
       "output": 10.94
     },
     "gpt-6.2-sol-long-global": {
       "name": "GPT-6.2 Sol (long context) Global",
       "input": 3.65,
       "cached_input": 0.19,
+      "cache_write": 4.56,
       "output": 13.68
     },
     "gpt-6.2-sol-long-datazone": {
       "name": "GPT-6.2 Sol (long context) Data Zone",
       "input": 4.38,
       "cached_input": 0.22,
+      "cache_write": 5.47,
       "output": 16.41
     },
     "gpt-6.1-sol-short-global": {
       "name": "GPT-6.1 Sol (short context) Global",
       "input": 1.83,
       "cached_input": 0.1,
+      "cache_write": 2.28,
       "output": 9.12
     },
     "gpt-6.1-sol-short-datazone": {
       "name": "GPT-6.1 Sol (short context) Data Zone",
       "input": 2.19,
       "cached_input": 0.11,
+      "cache_write": 2.74,
       "output": 10.94
     },
     "gpt-6.1-sol-long-global": {
       "name": "GPT-6.1 Sol (long context) Global",
       "input": 3.65,
       "cached_input": 0.19,
+      "cache_write": 4.56,
       "output": 13.68
     },
     "gpt-6.1-sol-long-datazone": {
       "name": "GPT-6.1 Sol (long context) Data Zone",
       "input": 4.38,
       "cached_input": 0.22,
+      "cache_write": 5.47,
       "output": 16.41
     },
     "gpt-6.1-terra-short-global": {
       "name": "GPT-6.1 Terra Short Context Global",
       "input": 0.92,
       "cached_input": 0.05,
+      "cache_write": 1.14,
       "output": 4.56
     },
     "gpt-6.1-terra-short-datazone": {
       "name": "GPT-6.1 Terra Short Context Data Zone",
       "input": 1.1,
       "cached_input": 0.06,
+      "cache_write": 1.37,
       "output": 5.47
     },
     "gpt-6.1-terra-long-global": {
       "name": "GPT-6.1 Terra Long Context Global",
       "input": 1.83,
       "cached_input": 0.1,
+      "cache_write": 2.28,
       "output": 6.84
     },
     "gpt-6.1-terra-long-datazone": {
       "name": "GPT-6.1 Terra Long Context Data Zone",
       "input": 2.19,
       "cached_input": 0.11,
+      "cache_write": 2.74,
       "output": 8.21
     },
     "gpt-6-astra-short-global": {
       "name": "GPT-6 Astra (short context) Global",
       "input": 9.12,
       "cached_input": 0.92,
+      "cache_write": 11.4,
       "output": 45.58
     },
     "gpt-6-astra-short-datazone": {
       "name": "GPT-6 Astra (short context) Data Zone",
       "input": 10.94,
       "cached_input": 1.1,
+      "cache_write": 13.68,
       "output": 54.7
     },
     "gpt-6-astra-long-global": {
       "name": "GPT-6 Astra (long context) Global",
       "input": 18.24,
       "cached_input": 1.83,
+      "cache_write": 22.79,
       "output": 68.37
     },
     "gpt-6-astra-long-datazone": {
       "name": "GPT-6 Astra (long context) Data Zone",
       "input": 21.88,
       "cached_input": 2.19,
+      "cache_write": 27.35,
       "output": 82.04
     },
     "gpt-6-sol-short-global": {
       "name": "GPT-6 Sol (short context) Global",
       "input": 1.824,
       "cached_input": 0.183,
+      "cache_write": 2.279,
       "output": 9.12
     },
     "gpt-6-sol-short-datazone": {
       "name": "GPT-6 Sol (short context) Data Zone",
       "input": 2.188,
       "cached_input": 0.219,
+      "cache_write": 2.735,
       "output": 10.94
     },
     "gpt-6-sol-long-global": {
       "name": "GPT-6 Sol (long context) Global",
       "input": 3.647,
       "cached_input": 0.365,
+      "cache_write": 4.558,
       "output": 13.68
     },
     "gpt-6-sol-long-datazone": {
       "name": "GPT-6 Sol (long context) Data Zone",
       "input": 4.376,
       "cached_input": 0.438,
+      "cache_write": 5.47,
       "output": 16.41
     },
     "gpt-6-luna-short-global": {
       "name": "GPT-6 Luna (short context) Global",
       "input": 0.092,
       "cached_input": 0.01,
+      "cache_write": 0.114,
       "output": 0.46
     },
     "gpt-6-luna-short-datazone": {
       "name": "GPT-6 Luna (short context) Data Zone",
       "input": 0.11,
       "cached_input": 0.011,
+      "cache_write": 0.137,
       "output": 0.55
     },
     "gpt-6-luna-long-global": {
       "name": "GPT-6 Luna (long context) Global",
       "input": 0.183,
       "cached_input": 0.019,
+      "cache_write": 0.228,
       "output": 0.69
     },
     "gpt-6-luna-long-datazone": {
       "name": "GPT-6 Luna (long context) Data Zone",
       "input": 0.219,
       "cached_input": 0.022,
+      "cache_write": 0.274,
       "output": 0.83
     },
     "gpt-5.6-sol-short-global": {
       "name": "GPT-5.6-sol (short context) Global",
       "input": 3.65,
       "cached_input": 0.37,
+      "cache_write": 4.56,
       "output": 18.24
     },
     "gpt-5.6-sol-short-datazone": {
       "name": "GPT-5.6-sol (short context) Data Zone",
       "input": 4.02,
       "cached_input": 0.41,
+      "cache_write": 5.02,
       "output": 20.06
     },
     "gpt-5.6-sol-long-global": {
       "name": "GPT-5.6-sol (long context) Global",
       "input": 7.3,
       "cached_input": 0.73,
+      "cache_write": 9.12,
       "output": 27.35
     },
     "gpt-5.6-sol-long-datazone": {
       "name": "GPT-5.6-sol (long context) Data Zone",
       "input": 8.03,
       "cached_input": 0.81,
+      "cache_write": 10.03,
       "output": 30.09
     },
     "gpt-5.6-terra-short-global": {
       "name": "GPT-5.6-terra (short context) Global",
       "input": 1.83,
       "cached_input": 0.19,
+      "cache_write": 2.28,
       "output": 10.94
     },
     "gpt-5.6-terra-short-datazone": {
       "name": "GPT-5.6-terra (short context) Data Zone",
       "input": 2.01,
       "cached_input": 0.21,
+      "cache_write": 2.51,
       "output": 12.04
     },
     "gpt-5.6-terra-long-global": {
       "name": "GPT-5.6-terra (long context) Global",
       "input": 3.65,
       "cached_input": 0.37,
+      "cache_write": 4.56,
       "output": 16.41
     },
     "gpt-5.6-terra-long-datazone": {
       "name": "GPT-5.6-terra (long context) Data Zone",
       "input": 4.02,
       "cached_input": 0.41,
+      "cache_write": 5.02,
       "output": 18.05
     },
     "gpt-5.6-luna-short-global": {
       "name": "GPT-5.6-luna (short context) Global",
       "input": 0.19,
       "cached_input": 0.02,
+      "cache_write": 0.23,
       "output": 1.1
     },
     "gpt-5.6-luna-short-datazone": {
       "name": "GPT-5.6-luna (short context) Data Zone",
       "input": 0.21,
       "cached_input": 0.03,
+      "cache_write": 0.26,
       "output": 1.21
     },
     "gpt-5.6-luna-long-global": {
       "name": "GPT-5.6-luna (long context) Global",
       "input": 0.37,
       "cached_input": 0.04,
+      "cache_write": 0.46,
       "output": 1.65
     },
     "gpt-5.6-luna-long-datazone": {
       "name": "GPT-5.6-luna (long context) Data Zone",
       "input": 0.41,
       "cached_input": 0.05,
+      "cache_write": 0.51,
       "output": 1.81
     },
     "gpt-5.5-global": {
