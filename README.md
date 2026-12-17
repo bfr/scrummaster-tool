@@ -15,11 +15,12 @@ It is meant as a **template**: a simple, working starting point that you extend 
   person is working on, Confluence pages. Works with Scrum and Kanban boards of any project
 - **Model selector** filled from the Azure deployments (looked up with just the API key; premade list as fallback)
 - **Reasoning level selector**: the app checks which levels the chosen model accepts and greys out the rest (disabled completely for models like gpt-4o)
-- **Quick-task buttons** with predefined prompts
-- **Ticket field** with a "Retrieve" example button
+- **My board:** pick your team's board once (search by name or project key); the browser remembers it and the assistant uses it
+- **Quick-task buttons** with predefined prompts, e.g. *Daily stand-up* (what changed on your board since the last working day), active sprint, backlog, velocity
+- **Ticket field:** type a key (`ABC-123`, or just `123` for your board's project) and press Retrieve, or click 🔍 / type words to search tickets by title, number or key
 - **GDPR flag:** each model is marked "EU data zone" or "not confirmed EU" (global deployments may process data outside the EU)
 - **Refresh models and regions** button opens a dialog: *refresh from API* (works for everyone) or *refresh from Azure CLI* (greyed out unless `az` is installed and signed in). The az option: with the `az` CLI installed, `az login` done and read access to the Foundry resource, it reads each deployment's real SKU (EU data zone / Global / Regional) and remembers it in the git-ignored `.az-models.json`. Without it the built-in list is used
-- Read-only by default: the model can only use MCP tools that read data
+- Read-only by default: the model can only use MCP tools that read data. If changes are turned on (`ALLOW_WRITE_TOOLS=true`), every change waits for you to click **Approve**
 
 ## Easiest way to get started: let Claude set it up
 
@@ -83,6 +84,7 @@ Click **Check connection** in the app to confirm Atlassian works. If something i
 |---|---|
 | Add/change example buttons | `PRESETS` at the top of the `<script>` in `public/index.html` |
 | Change what "Retrieve" asks | `ticketPrompt` in `public/index.html` |
+| Buttons that use your board | `PRESETS` entries with `board: true` and `prompt: (b) => …` |
 | Change the assistant's behaviour/language | `SYSTEM_PROMPT` in `server.mjs` |
 | Add a Jira/Confluence tool | In the MCP's own repo, [bfr/atlassian-mcp](https://github.com/bfr/atlassian-mcp) — see "Developing the MCP" below |
 | Fixed model list / fallback list | `AZURE_MODELS` in `.env`, or `FALLBACK_MODELS` in `server.mjs` |
@@ -114,5 +116,7 @@ without this app. The app installs a fixed release of it (see `atlassian-mcp` in
 - Only OpenAI-family chat deployments are listed; Claude deployments on the same Azure resource aren't served by the OpenAI v1 endpoint.
 - The Atlassian MCP uses your personal Atlassian token, so it can do whatever you can. That is why it is read-only by
   default, and why it only gets the Atlassian settings (never the Azure key). See [its security notes](https://github.com/bfr/atlassian-mcp#security).
-- Text in issues and pages comes from other people; the assistant is told to treat it as data, and to confirm before any change.
+- Text in issues and pages comes from other people; the assistant is told to treat it as data.
+- With changes turned on, the app itself (not the AI) stops before every tool that changes data and shows exactly what would be sent; nothing happens until you click Approve (no answer in 5 minutes = rejected).
+- The board picker and ticket search call two fixed read-only tools directly, without the AI.
 - Chat history exists only in the browser tab.

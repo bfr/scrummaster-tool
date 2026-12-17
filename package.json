@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",
-    "atlassian-mcp": "https://github.com/bfr/atlassian-mcp/archive/refs/tags/v1.1.0.tar.gz",
+    "atlassian-mcp": "https://github.com/bfr/atlassian-mcp/archive/refs/tags/v1.2.0.tar.gz",
     "dotenv": "^17.2.3"
   }
 }

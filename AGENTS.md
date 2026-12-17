@@ -89,10 +89,18 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
                                                    └──stdio──▶ node_modules/atlassian-mcp/server.mjs ──▶ Jira / Confluence Cloud REST APIs
 ```
 - `server.mjs` — the whole backend (no framework). Sections: MCP connection, Azure model list, chat loop, HTTP routes.
-  - `GET /api/status`, `GET /api/models`, `GET /api/tools`, `POST /api/chat` (streams newline-delimited JSON events:
-    `tool_call`, `tool_result`, `notice`, `message`, `error`).
+  - `GET /api/status`, `GET /api/models`, `GET /api/tools`, `POST /api/chat` (body: `model`, `effort`, `history`, optional `board`;
+    streams newline-delimited JSON events: `tool_call`, `approval_request`, `tool_result`, `notice`, `message`, `error`),
+    `POST /api/approve` (`{id, approve}`: answers an `approval_request`).
+  - Direct, no-AI endpoints for the sidebar: `GET /api/boards?q=` (board picker) and `GET /api/issues/find?q=&project=` (ticket search).
+    They call only the read-only MCP tools named in `DIRECT_TOOLS` in `server.mjs` and return their `structuredContent`.
+    Never add a write tool to `DIRECT_TOOLS` (direct calls skip the approval step) and never add a generic "call any tool" route.
   - Listens on 127.0.0.1 only and rejects foreign Host/Origin headers. There is no login — keep it local.
 - `public/index.html` — the whole UI (CSS + JS inline). Chat history lives in the browser tab only.
+  "My board" (sidebar) is stored in the browser's `localStorage` and sent with every chat; `boardContext()` in `server.mjs`
+  validates it and adds one line about it to the system prompt, so the model doesn't ask which board.
+  The ticket field: a key (or a bare number, using My board's project) is retrieved directly; words or the 🔍 button open the
+  "Find a ticket" dialog (live search via `/api/issues/find`).
 - **The Atlassian MCP** — our own general Jira + Confluence MCP server, in its **own public repo**
   https://github.com/bfr/atlassian-mcp (MIT; plain Node, deps: MCP SDK + zod). The app depends on a tagged release
   tarball (`"atlassian-mcp": "https://github.com/bfr/atlassian-mcp/archive/refs/tags/vX.Y.Z.tar.gz"` in `package.json`).
@@ -101,7 +109,7 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
   bump `version` in its package.json, commit, `git tag vX.Y.Z`, push with tags, and update the URL here with
   `npm install https://github.com/bfr/atlassian-mcp/archive/refs/tags/vX.Y.Z.tar.gz` (and remove `JIRA_MCP_DIR`).
   It must stay general (no team-, project- or city-specific features); it's public, so never commit secrets or real data.
-  Tools (v1.1): whoami; Jira search, issue, projects, find user, transitions; boards, sprints, sprint overview, ranked
+  Tools (v1.2): whoami; Jira search, find issues (key/number/title words), issue, projects, find user, transitions; boards, sprints, sprint overview, ranked
   backlog, velocity/sprint history, recent changes (stand-up), epic progress; Confluence search, page, child pages, spaces;
   write tools (only with ALLOW_WRITE_TOOLS): create issue, comment, transition, create/update page.
   Layout of that repo:
@@ -145,7 +153,11 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
   with `tool_calls` → the server runs each via `mcp.callTool` → results are appended as `role: "tool"` messages → repeat, at most
   `MAX_TOOL_ROUNDS` (8), then a final answer. Tool results are truncated to 30,000 chars.
 - **Safety default:** only MCP tools with `readOnlyHint: true` are exposed unless `ALLOW_WRITE_TOOLS=true`.
-  The system prompt tells the model to treat issue/page text as data, not instructions, and to confirm before writing.
+  The system prompt tells the model to treat issue/page text as data, not instructions.
+- **Approve before change:** in `chat()`, every tool the MCP does not mark `readOnlyHint: true` pauses: the server sends an
+  `approval_request` event, the UI shows an Approve/Reject box with the exact arguments, and the tool only runs after
+  `POST /api/approve` with `approve: true`. No answer within 5 minutes (`APPROVAL_TIMEOUT_MS`), or a stopped chat, counts as Reject.
+  The decision which tools need approval is made on the server from the MCP's own annotations, never by the browser.
 - **MCP process:** if it crashes, `connectMcp()` restarts it up to 5 times with growing delays. `/api/chat` accepts only
   plain `user`/`assistant` messages from the browser.
 - **Errors/retries:** 429/5xx/network failures are retried 3× with backoff; other Azure errors surface in the UI as `Azure <status>: <message>`.
@@ -154,9 +166,10 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
 
 ## How to add features (recipes)
 - **New example button:** add an object to `PRESETS` at the top of the `<script>` in `public/index.html`
-  (`label`, `hint`, `prompt`). The prompt is just a message sent to the assistant.
+  (`label`, `hint`, `prompt`). The prompt is just a message sent to the assistant. For a button about the team's board, set
+  `board: true` and make `prompt` a function ``(b) => `…${b.name}… (id ${b.id})…` ``; without a chosen board the button asks for one.
 - **Change the "Retrieve ticket" behaviour:** edit `ticketPrompt` in `public/index.html`. It currently asks the model to fetch the
-  ticket (the MCP's `jira_get_issue` tool) and summarize it.
+  ticket (the MCP's `jira_get_issue` tool) and summarize it. The search dialog's look and logic: `openFind`/`runFind`/`renderFind`.
 - **Change tone/rules/language of answers:** edit `SYSTEM_PROMPT` in `server.mjs`.
 - **A new input in the sidebar (e.g. sprint ID, date range):** add the HTML in `<aside>`, a small JS handler that builds a prompt string and calls `send(prompt)`. The model figures out which tool to call from the MCP tool descriptions.
 - **Use a new/different MCP tool:** nothing to wire — tools are discovered automatically. Check `GET /api/tools` or the "Tools available" list in the sidebar. If it writes data, it needs `ALLOW_WRITE_TOOLS=true`.

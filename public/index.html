@@ -36,7 +36,28 @@
   aside { width: 270px; padding: 18px; border-right: 1px solid var(--border); background: var(--panel); overflow-y: auto; display: flex; flex-direction: column; gap: 22px; }
   aside h3 { margin: 0 0 10px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
   .ticket-row { display: flex; gap: 8px; }
-  .ticket-row input { flex: 1; min-width: 0; text-transform: uppercase; }
+  .field { position: relative; flex: 1; min-width: 0; display: flex; }
+  .field input { flex: 1; min-width: 0; padding-right: 34px; }
+  .lens { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 14px; padding: 4px 6px; border-radius: 8px; }
+  .lens:hover { color: var(--text); background: var(--panel); }
+  input.wide { width: 100%; background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; outline: none; font-size: 14px; }
+  .board-current { display: flex; align-items: center; gap: 8px; background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+  .board-current b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .board-current small, .picklist small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+  .picklist { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 5px; max-height: 360px; overflow-y: auto; }
+  .picklist li { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel2); cursor: pointer; font-size: 13px; }
+  .picklist li:hover, .picklist li.active { border-color: var(--accent); }
+  .picklist a { color: var(--accent); }
+  .st { display: inline-block; font-size: 11px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); margin: 0 6px; }
+  .st.done { color: var(--ok); border-color: var(--ok); } .st.indeterminate { color: var(--accent); border-color: var(--accent); }
+  .check { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); margin-top: 8px; }
+  dialog.wide { width: min(640px, 94vw); }
+  .preset.needs { opacity: .6; }
+  .approval { align-self: flex-start; max-width: 820px; border: 1px solid #f59e0b; background: color-mix(in srgb, #f59e0b 10%, var(--panel)); border-radius: var(--radius); padding: 12px 16px; }
+  .approval pre { background: var(--panel2); padding: 10px; border-radius: 8px; font-size: 12px; white-space: pre-wrap; max-height: 260px; overflow: auto; font-family: ui-monospace, Menlo, monospace; }
+  .approval .row { display: flex; gap: 8px; margin-top: 4px; align-items: center; }
+  .approval .row .muted { margin: 0; }
+  .danger { color: var(--err); font-weight: 600; }
   button.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border: 0; border-radius: 10px; padding: 8px 14px; cursor: pointer; font-weight: 600; }
   button.primary:hover { filter: brightness(1.1); } button:disabled { opacity: .5; cursor: not-allowed; }
   .presets { display: flex; flex-direction: column; gap: 8px; }
@@ -110,9 +131,16 @@
 <div class="layout">
   <aside>
     <section>
+      <h3>My board</h3>
+      <div id="boardBox"></div>
+    </section>
+    <section>
       <h3>Look up a ticket</h3>
       <div class="ticket-row">
-        <input class="ticket" id="ticketId" placeholder="ABC-123" maxlength="64" autocomplete="off">
+        <div class="field">
+          <input class="ticket" id="ticketId" placeholder="ABC-123 or words" maxlength="200" autocomplete="off">
+          <button class="lens" id="lens" type="button" title="Search tickets" aria-label="Search tickets">🔍</button>
+        </div>
         <button class="primary" id="retrieve">Retrieve</button>
       </div>
     </section>
@@ -134,6 +162,15 @@
   </main>
 </div>
 
+<dialog id="findDlg" class="wide">
+  <h3>Find a ticket</h3>
+  <input class="wide" id="findQ" placeholder="Key, number or words from the title" autocomplete="off">
+  <label class="check" id="findScopeRow"><input type="checkbox" id="findScope" checked> Only project <b id="findProject"></b></label>
+  <div class="muted" id="findMsg"></div>
+  <ul class="picklist" id="findList"></ul>
+  <div class="dlg-actions"><span class="muted" style="margin:0 auto 0 0">↑ ↓ to move, Enter to open</span><button class="ghost" id="findClose">Close</button></div>
+</dialog>
+
 <dialog id="refreshDlg">
   <h3>Refresh models</h3>
   <button class="opt" id="optApi">
@@ -150,13 +187,22 @@
 
 <script>
 // ─── EDIT ME: example buttons. `prompt` is sent to the assistant as-is. ───
+// board: true = needs the board chosen under "My board"; then `prompt` is a function that gets that board.
 const PRESETS = [
-  { label: 'My open issues',      hint: 'Assigned to me, not done',          prompt: 'List my unresolved Jira issues (assignee = currentUser()), most recently updated first.' },
-  { label: 'Active sprint',       hint: 'Status and story points',           prompt: 'Find the active sprint of our Scrum board and give me an overview: goal, dates, progress by status and anything that looks stuck. If there are several boards, ask me which one.' },
-  { label: 'Stale issues',        hint: 'In progress, not updated in 7 days', prompt: 'Which issues in open sprints are in progress but have not been updated in the last 7 days? Use JQL.' },
-  { label: 'Recent Confluence',   hint: 'Pages changed this week',           prompt: 'Which Confluence pages were changed in the last 7 days? Show title, space and link.' },
-  { label: 'Check connection',    hint: 'Which Atlassian account is used',   prompt: 'Check the Atlassian connection and tell me which account and site you use.' },
-  { label: 'What can you do?',    hint: 'List tools and examples',           prompt: 'What tools do you have and what can I ask you?' },
+  { label: 'Daily stand-up', hint: 'What changed since the last working day', board: true,
+    prompt: (b) => `Prepare our daily stand-up for board "${b.name}" (id ${b.id}). Use jira_recent_changes for this board. Summarise by person: what moved forward, what is new, what is flagged or blocked. Then point out anything that looks stuck. Keep it short.` },
+  { label: 'Active sprint', hint: 'Goal, progress and risks', board: true,
+    prompt: (b) => `Give me an overview of the active sprint of board "${b.name}" (id ${b.id}): goal, dates, progress by status with story points, and anything that looks stuck or at risk.` },
+  { label: 'Backlog top 20', hint: 'Ranked; missing estimates', board: true,
+    prompt: (b) => `Show the top 20 of the ranked backlog of board "${b.name}" (id ${b.id}) with jira_get_backlog. Point out issues without an estimate and issues labelled Refinement.` },
+  { label: 'Velocity', hint: 'Last sprints and next commitment', board: true,
+    prompt: (b) => `What is the velocity of board "${b.name}" (id ${b.id}) over the last 6 sprints, and what should we commit to in the next sprint?` },
+  { label: 'Stale issues', hint: 'In progress, no update in 5 days', board: true,
+    prompt: (b) => `Which issues on board "${b.name}" (id ${b.id}) (its active sprint, if it has one) are in progress but have not been updated in the last 5 days?` },
+  { label: 'My open issues', hint: 'Assigned to me, not done', prompt: 'List my unresolved Jira issues (assignee = currentUser()), most recently updated first.' },
+  { label: 'Recent Confluence', hint: 'Pages changed this week', prompt: 'Which Confluence pages were changed in the last 7 days? Show title, space and link.' },
+  { label: 'Check connection', hint: 'Which Atlassian account is used', prompt: 'Check the Atlassian connection and tell me which account and site you use.' },
+  { label: 'What can you do?', hint: 'List tools and examples', prompt: 'What tools do you have and what can I ask you?' },
 ];
 // Ticket button prompt. Change it to fetch whatever you need.
 const ticketPrompt = (id) => `Retrieve ticket ${id} and summarize it: status, assignee, epic, story points and what is left to do.`;
@@ -165,6 +211,43 @@ const ticketPrompt = (id) => `Retrieve ticket ${id} and summarize it: status, as
 const $ = (id) => document.getElementById(id);
 const log = $('log'), input = $('input');
 let history = [], busy = false, modelInfo = {};
+const getJson = (url) => fetch(url).then(async (r) => { const j = await r.json().catch(() => ({})); return r.ok ? j : { error: j.error || r.statusText }; }).catch((e) => ({ error: e.message }));
+const debounce = (fn, ms = 250) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+
+// ─── "My board": chosen once, remembered in this browser, sent with every chat ───
+const BOARD_KEY = 'scrummaster.board';
+let board = null, boardEditing = false;
+try { board = JSON.parse(localStorage.getItem(BOARD_KEY)); } catch {}
+if (!board || !/^\d+$/.test(String(board.id))) board = null;
+function setBoard(b) {
+  board = b; boardEditing = false;
+  b ? localStorage.setItem(BOARD_KEY, JSON.stringify(b)) : localStorage.removeItem(BOARD_KEY);
+  renderBoard(); renderPresets();
+}
+function renderBoard() {
+  const box = $('boardBox');
+  if (board && !boardEditing) {
+    box.innerHTML = `<div class="board-current"><b title="${esc(board.name)}">${esc(board.name)}<small>${esc(board.type || '')}${board.projectKey ? ' · ' + esc(board.projectKey) : ''} · id ${esc(String(board.id))}</small></b><button class="ghost" id="boardChange">Change</button></div>`;
+    $('boardChange').onclick = () => { boardEditing = true; renderBoard(); };
+    return;
+  }
+  box.innerHTML = `<input class="wide" id="boardQ" placeholder="Board or project, e.g. UHF" autocomplete="off"><ul class="picklist" id="boardList"></ul>`
+    + `<div class="muted" id="boardMsg">Pick your team's board once; this browser remembers it.</div>${board ? '<button class="ghost" id="boardKeep" style="margin-top:8px">Keep current board</button>' : ''}`;
+  if (board) $('boardKeep').onclick = () => { boardEditing = false; renderBoard(); };
+  let req = 0;
+  $('boardQ').oninput = debounce(async () => {
+    const q = $('boardQ').value.trim(), my = ++req;
+    if (q.length < 2) { $('boardList').innerHTML = ''; $('boardMsg').textContent = 'Type at least 2 letters.'; return; }
+    $('boardMsg').textContent = 'Searching…';
+    const r = await getJson('/api/boards?q=' + encodeURIComponent(q));
+    if (my !== req) return; // a newer search is on its way
+    if (r.error) { $('boardList').innerHTML = ''; $('boardMsg').textContent = '⚠ ' + r.error; return; }
+    $('boardMsg').textContent = r.boards.length ? '' : 'No boards found.';
+    $('boardList').innerHTML = r.boards.map((b, i) => `<li data-i="${i}"><b>${esc(b.name)}</b><small>${esc(b.type || '')}${b.projectKey ? ' · ' + esc(b.projectKey) + (b.projectName ? ' (' + esc(b.projectName) + ')' : '') : ''} · id ${esc(String(b.id))}</small></li>`).join('');
+    $('boardList').querySelectorAll('li').forEach((li) => { li.onclick = () => { const b = r.boards[li.dataset.i]; setBoard({ id: b.id, name: b.name, type: b.type, projectKey: b.projectKey }); }; });
+  });
+  if (boardEditing || !board) setTimeout(() => $('boardQ')?.focus(), 0);
+}
 // Enable only the reasoning levels the selected deployment accepts (probed by the server).
 let reasoningReq = 0;
 async function updateReasoning() {
@@ -229,7 +312,7 @@ function add(cls, html, raw) {
   log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
 }
 function showEmpty() {
-  log.innerHTML = '<div class="empty" id="empty"><div class="logo">✦</div><h2>How can I help?</h2><p>Ask a question, pick a quick task, or look up a ticket by its ID.</p></div>';
+  log.innerHTML = '<div class="empty" id="empty"><div class="logo">✦</div><h2>How can I help?</h2><p>Choose your board, then ask a question, pick a quick task, or look up a ticket by key, number or words.</p></div>';
 }
 
 async function send(text) {
@@ -242,7 +325,7 @@ async function send(text) {
   const tools = {};
   try {
     const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: $('model').value, effort: $('effort').value, history }) });
+      body: JSON.stringify({ model: $('model').value, effort: $('effort').value, history, board }) });
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.statusText);
     const reader = res.body.getReader(), dec = new TextDecoder(); let buf = '';
     for (;;) {
@@ -257,6 +340,22 @@ async function send(text) {
           log.insertBefore(d, typing); tools[ev.id] = d;
         } else if (ev.type === 'tool_result') {
           const d = tools[ev.id]; d.querySelector('.spin').outerHTML = ev.ok ? '✓' : '✗'; d.querySelector('pre').textContent = ev.preview;
+        } else if (ev.type === 'approval_request') {
+          typing.lastChild.textContent = ' Waiting for your approval…';
+          const card = document.createElement('div'); card.className = 'approval';
+          card.innerHTML = `<b>Approve this change?</b> The assistant wants to run <b>${esc(String(ev.title || ev.name))}</b>`
+            + `${ev.destructive ? ' <span class="danger">— this can overwrite or remove existing content</span>' : ''}. It changes real data in Jira/Confluence.`
+            + `<pre>${esc(JSON.stringify(ev.args, null, 2))}</pre><div class="row"><button class="primary">Approve</button><button class="ghost">Reject</button>`
+            + `<span class="muted">No answer in ${Math.round((ev.timeoutSec || 300) / 60)} min = rejected.</span></div>`;
+          const [yes, no] = card.querySelectorAll('button'), note = card.querySelector('.row .muted');
+          const decide = async (approve) => {
+            yes.disabled = no.disabled = true; note.textContent = approve ? 'Approved — running…' : 'Rejected — nothing was changed.';
+            const r = await fetch('/api/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: ev.id, approve }) }).catch(() => null);
+            if (!r?.ok) note.textContent = '⚠ ' + ((await r?.json().catch(() => null))?.error || 'Could not send your answer.');
+            typing.lastChild.textContent = ' Thinking…';
+          };
+          yes.onclick = () => decide(true); no.onclick = () => decide(false);
+          log.insertBefore(card, typing);
         } else if (ev.type === 'notice') {
           log.insertBefore(Object.assign(document.createElement('div'), { className: 'msg notice', textContent: ev.text }), typing);
         } else if (ev.type === 'message') {
@@ -281,18 +380,76 @@ $('composer').addEventListener('submit', (e) => { e.preventDefault(); const v = 
 input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('composer').requestSubmit(); } });
 input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 200) + 'px'; });
 $('clear').onclick = () => { if (busy) return; history = []; showEmpty(); };
+// Ticket field: a key (or a bare number with "My board"'s project) is retrieved directly; anything else opens the search.
 function retrieve() {
-  const id = $('ticketId').value.trim().toUpperCase();
-  if (!/^[A-Z][A-Z0-9_]*-\d+$/.test(id)) { $('ticketId').style.borderColor = 'var(--err)'; return; }
-  $('ticketId').style.borderColor = ''; send(ticketPrompt(id));
+  const raw = $('ticketId').value.trim();
+  let id = raw.toUpperCase();
+  if (/^\d+$/.test(id) && board?.projectKey) id = `${board.projectKey}-${id}`;
+  if (/^[A-Z][A-Z0-9_]*-\d+$/.test(id)) { $('ticketId').value = id; send(ticketPrompt(id)); return; }
+  openFind(raw);
 }
 $('retrieve').onclick = retrieve;
 $('ticketId').addEventListener('keydown', (e) => { if (e.key === 'Enter') retrieve(); });
-$('presets').innerHTML = '';
-PRESETS.forEach((p) => {
-  const b = document.createElement('button'); b.className = 'preset'; b.innerHTML = `${esc(p.label)}<small>${esc(p.hint)}</small>`;
-  b.onclick = () => send(p.prompt); $('presets').appendChild(b);
+$('lens').onclick = () => openFind($('ticketId').value.trim());
+
+// ─── Find-a-ticket dialog: live search through /api/issues/find (Jira's issue picker; no AI involved) ───
+const findDlg = $('findDlg');
+let findReq = 0, findResults = [], findActive = -1;
+function openFind(q = '') {
+  $('findQ').value = q;
+  $('findScopeRow').style.display = board?.projectKey ? '' : 'none';
+  $('findProject').textContent = board?.projectKey || '';
+  $('findList').innerHTML = ''; findResults = [];
+  findDlg.showModal(); $('findQ').focus(); runFind();
+}
+const runFind = debounce(async () => {
+  const q = $('findQ').value.trim(), my = ++findReq;
+  const project = board?.projectKey && $('findScope').checked ? board.projectKey : '';
+  $('findMsg').textContent = 'Searching…';
+  const r = await getJson(`/api/issues/find?q=${encodeURIComponent(q)}&project=${encodeURIComponent(project)}`);
+  if (my !== findReq) return; // a newer search is on its way
+  if (r.error) { findResults = []; renderFind(); $('findMsg').textContent = '⚠ ' + r.error; return; }
+  findResults = r.issues || []; findActive = findResults.length ? 0 : -1;
+  $('findMsg').textContent = !findResults.length ? (q ? 'No tickets found. Try other words, or untick the project filter.' : 'No recently viewed tickets.')
+    : !q ? 'Recently viewed:' : r.source === 'text search' ? 'Titles containing these words:' : 'Matches:';
+  renderFind();
 });
+function renderFind() {
+  $('findList').innerHTML = findResults.map((i, n) => `<li data-i="${n}" class="${n === findActive ? 'active' : ''}"><b>${esc(String(i.key))}</b>`
+    + `<span class="st ${esc(String(i.statusCategory || ''))}">${esc(String(i.status || '?'))}</span>${esc(String(i.summary || ''))}`
+    + `<small>${esc(String(i.type || ''))}${i.assignee ? ' · ' + esc(String(i.assignee)) : ''}`
+    + `${/^https:\/\//.test(i.url || '') ? ` · <a href="${esc(i.url)}" target="_blank" rel="noopener">open in Jira ↗</a>` : ''}</small></li>`).join('');
+  $('findList').querySelectorAll('li').forEach((li) => { li.onclick = (e) => { if (!e.target.closest('a')) pickFind(+li.dataset.i); }; });
+  $('findList').querySelector('li.active')?.scrollIntoView({ block: 'nearest' });
+}
+function pickFind(n) {
+  const i = findResults[n]; if (!i) return;
+  findDlg.close(); $('ticketId').value = i.key; send(ticketPrompt(i.key));
+}
+$('findQ').oninput = runFind;
+$('findScope').onchange = runFind;
+$('findQ').onkeydown = (e) => {
+  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && findResults.length) {
+    e.preventDefault(); findActive = (findActive + (e.key === 'ArrowDown' ? 1 : -1) + findResults.length) % findResults.length; renderFind();
+  } else if (e.key === 'Enter') { e.preventDefault(); pickFind(findActive); }
+};
+$('findClose').onclick = () => findDlg.close();
+findDlg.addEventListener('click', (e) => { if (e.target === findDlg) findDlg.close(); });
+
+function renderPresets() {
+  $('presets').innerHTML = '';
+  PRESETS.forEach((p) => {
+    const b = document.createElement('button');
+    b.className = 'preset' + (p.board && !board ? ' needs' : '');
+    b.innerHTML = `${esc(p.label)}<small>${esc(p.board && !board ? 'Choose "My board" first' : p.hint)}</small>`;
+    b.onclick = () => {
+      if (p.board && !board) { boardEditing = true; renderBoard(); return; }
+      send(typeof p.prompt === 'function' ? p.prompt(board) : p.prompt);
+    };
+    $('presets').appendChild(b);
+  });
+}
+renderBoard(); renderPresets();
 
 async function init() {
   showEmpty();
