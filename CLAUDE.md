@@ -176,6 +176,11 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
 - **Change the "Retrieve ticket" behaviour:** edit `ticketPrompt` in `public/index.html`. It currently asks the model to fetch the
   ticket (the MCP's `jira_get_issue` tool) and summarize it. The search pop-up: `PICKERS.ticket` (and `openPicker`/`runPick`).
 - **Change tone/rules/language of answers:** edit `SYSTEM_PROMPT` in `server.mjs`.
+- **Answer styling:** `SYSTEM_PROMPT` asks for compact answers (summary line, tables) and allows three extras that `md()` in
+  `public/index.html` renders: ```` ```kanban ```` blocks (`## Column {todo|progress|review|blocked|done}` + `- card` lines;
+  `kanbanHtml()`), ```` ```progress ```` blocks (`label | value | total`; `progressHtml()`) and callouts (`> ⚠ …`, `> ⛔ …`,
+  `> ✅ …`). The "Rich formatting" checkbox (above the message box, remembered in `localStorage`) switches answers to
+  copy-friendly plain text (`plainText()`). Answers keep their raw text in `data-raw`, so toggling re-renders them.
 - **Choice buttons under answers:** `SYSTEM_PROMPT` asks the model to end option questions with a `[[choices]] … [[/choices]]`
   block (`- short label :: full request`, the options themselves stay in the text); `splitChoices()`/`addChoices()` in
   `public/index.html` hide the block and show each line as a button with the label that sends the full request.
