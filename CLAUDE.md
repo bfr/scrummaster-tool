@@ -101,13 +101,18 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
   bump `version` in its package.json, commit, `git tag vX.Y.Z`, push with tags, and update the URL here with
   `npm install https://github.com/bfr/atlassian-mcp/archive/refs/tags/vX.Y.Z.tar.gz` (and remove `JIRA_MCP_DIR`).
   It must stay general (no team-, project- or city-specific features); it's public, so never commit secrets or real data.
+  Tools (v1.1): whoami; Jira search, issue, projects, find user, transitions; boards, sprints, sprint overview, ranked
+  backlog, velocity/sprint history, recent changes (stand-up), epic progress; Confluence search, page, child pages, spaces;
+  write tools (only with ALLOW_WRITE_TOOLS): create issue, comment, transition, create/update page.
   Layout of that repo:
   - `server.mjs` (entry: config → tools → stdio), `src/config.mjs` (env validation), `src/http.mjs` (the only HTTP code:
-    auth, timeout, retries, safe errors, no redirects), `src/tool.mjs` (input schemas + tool wrapper), `src/jira.mjs`,
-    `src/confluence.mjs`, `src/format.mjs` (ADF ↔ text, Markdown subset → ADF/storage).
+    auth, timeout, retries, safe errors, no redirects), `src/tool.mjs` (input schemas + tool wrapper),
+    `src/jira.mjs` (Jira helpers: paging, story points, summaries + issue/search/user tools), `src/agile.mjs` (boards,
+    sprints, backlog, velocity), `src/reports.mjs` (recent changes, epic progress), `src/confluence.mjs`,
+    `src/format.mjs` (ADF ↔ text, Markdown subset → ADF/storage).
   - Tests: `npm test` in the MCP repo (node:test, network stubbed; one test spawns the real server over stdio). GitHub Actions runs them on Node 22 and 24.
   - **Adding a tool:** call `tool(name, { title, description, input: {zod shape}, write? }, async (args) => text)` in
-    `src/jira.mjs` or `src/confluence.mjs`. Validate every ID that goes into a URL path (use the schemas in `src/tool.mjs`),
+    the matching `src/*.mjs` file. Validate every ID that goes into a URL path (use the schemas in `src/tool.mjs`),
     use `http.get/post/put` with paths relative to the site, set `write: true` for anything that changes data, add a test.
   - Never print to stdout in the MCP (it carries the protocol); use stderr.
 - `mcp/` (git-ignored) may contain an old copy of a previous third-party MCP; it is no longer used and can be deleted.

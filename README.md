@@ -10,6 +10,9 @@ It is meant as a **template**: a simple, working starting point that you extend 
 ## Features
 
 - Chat interface with Markdown answers; tool calls are shown inline (click to see the raw output)
+- Ask about Jira and Confluence in plain language (English or Finnish): issues and searches, a sprint's progress, the ranked
+  backlog, velocity and a suggested commitment, "what changed since yesterday" for the stand-up, epic progress, what a
+  person is working on, Confluence pages. Works with Scrum and Kanban boards of any project
 - **Model selector** filled from the Azure deployments (looked up with just the API key; premade list as fallback)
 - **Reasoning level selector**: the app checks which levels the chosen model accepts and greys out the rest (disabled completely for models like gpt-4o)
 - **Quick-task buttons** with predefined prompts
