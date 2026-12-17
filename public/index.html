@@ -134,6 +134,17 @@
   details.tool { align-self: flex-start; max-width: 820px; background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 6px 12px; font-size: 13px; }
   details.tool summary { cursor: pointer; color: var(--muted); list-style: none; display: flex; gap: 8px; align-items: center; }
   details.tool summary::before { content: "▸"; } details.tool[open] summary::before { content: "▾"; }
+  details.toolgroup { align-self: flex-start; width: min(var(--chat-max), 100%); border: 1px solid color-mix(in srgb, var(--teal) 45%, var(--border));
+    background: color-mix(in srgb, var(--teal) 8%, var(--panel)); border-radius: 10px; padding: 6px 12px; font-size: 13px; }
+  details.toolgroup > summary { cursor: pointer; list-style: none; display: flex; gap: 10px; align-items: center; color: var(--teal); min-width: 0; }
+  details.toolgroup > summary::before { content: "▸"; } details.toolgroup[open] > summary::before { content: "▾"; }
+  details.toolgroup .count { font-weight: 600; white-space: nowrap; }
+  details.toolgroup .latest { display: flex; gap: 6px; align-items: center; min-width: 0; color: var(--muted); }
+  details.toolgroup[open] .latest { display: none; }
+  details.toolgroup .args { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  details.toolgroup .items { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  details.toolgroup details.tool { max-width: 100%; }
+  details.tool summary .args { overflow-wrap: anywhere; }
   details.tool pre { margin: 8px 0 2px; white-space: pre-wrap; max-height: 260px; overflow: auto; font-size: 12px; font-family: ui-monospace, Menlo, monospace; }
   .spin { width: 12px; height: 12px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: s .7s linear infinite; }
   @keyframes s { to { transform: rotate(360deg); } }
@@ -518,7 +529,13 @@ async function send(text) {
   add('user', text, true);
   const typing = document.createElement('div'); typing.className = 'typing'; typing.innerHTML = '<span class="spin"></span> Thinking…';
   log.appendChild(typing); log.scrollTop = log.scrollHeight;
-  const tools = {};
+  const tools = {}; let group = null, latestTool = null;
+  // Header of the tool-call box: "3 tool calls" + a copy of the latest call's line.
+  const updateGroup = (g) => {
+    const n = g.querySelectorAll('.items > details.tool').length;
+    g.querySelector('.count').textContent = `${n} tool call${n === 1 ? '' : 's'}`;
+    g.querySelector('.latest').innerHTML = latestTool.querySelector('summary').innerHTML;
+  };
   try {
     const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ model: $('model').value, effort: $('effort').value, history, board }) });
@@ -531,11 +548,18 @@ async function send(text) {
         const line = buf.slice(0, nl); buf = buf.slice(nl + 1); if (!line) continue;
         const ev = JSON.parse(line);
         if (ev.type === 'tool_call') {
+          if (!group) { // one collapsed box per question; its header shows the count and the latest call
+            group = document.createElement('details'); group.className = 'toolgroup';
+            group.innerHTML = '<summary><span class="count"></span><span class="latest"></span></summary><div class="items"></div>';
+            log.insertBefore(group, typing);
+          }
           const d = document.createElement('details'); d.className = 'tool';
-          d.innerHTML = `<summary><span class="spin"></span> <b>${esc(ev.name)}</b> <span>${esc(JSON.stringify(ev.args))}</span></summary><pre></pre>`;
-          log.insertBefore(d, typing); tools[ev.id] = d;
+          d.innerHTML = `<summary><span class="state"><span class="spin"></span></span> <b>${esc(ev.name)}</b> <span class="args">${esc(JSON.stringify(ev.args))}</span></summary><pre></pre>`;
+          group.querySelector('.items').appendChild(d); tools[ev.id] = d; latestTool = d;
+          updateGroup(group);
         } else if (ev.type === 'tool_result') {
-          const d = tools[ev.id]; d.querySelector('.spin').outerHTML = ev.ok ? '✓' : '✗'; d.querySelector('pre').textContent = ev.preview;
+          const d = tools[ev.id]; d.querySelector('.state').textContent = ev.ok ? '✓' : '✗'; d.querySelector('pre').textContent = ev.preview;
+          updateGroup(group);
         } else if (ev.type === 'approval_request') {
           typing.lastChild.textContent = ' Waiting for your approval…';
           const card = document.createElement('div'); card.className = 'approval';
