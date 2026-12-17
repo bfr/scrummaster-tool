@@ -1,5 +1,7 @@
 # Scrummaster Assistant
 
+> **For easy setup, see [Let Claude set it up](#easiest-way-to-get-started-let-claude-set-it-up):** Claude Code installs and configures everything for you.
+
 A small local chat app for Scrum Masters in City of Helsinki project teams. Ask for things in plain language
 ("show me ticket ABC-123", "how is the active sprint going?") and an OpenAI model hosted in Azure Foundry answers,
 using Jira and Confluence through the general-purpose Atlassian MCP server [bfr/atlassian-mcp](https://github.com/bfr/atlassian-mcp) (installed automatically by `npm install`).
