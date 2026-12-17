@@ -82,7 +82,7 @@ Click **Check connection** in the app to confirm Atlassian works. If something i
 | `JIRA_STORY_POINTS_FIELD` | no | Story points field; detected automatically by default |
 | `JIRA_MCP_DIR` | no | Use another copy of the MCP, e.g. your own clone while developing it (default `./node_modules/atlassian-mcp`) |
 | `ALLOW_WRITE_TOOLS` | no | `true` lets the model create/change things (Jira issues, comments, statuses, Confluence pages). Default `false`. Can also be switched in ⚙ Settings if `settings.json` allows it |
-| `DATA_ZONE_MODELS` | no | Deployments that run in the EU data zone (default list in `server.mjs`) |
+| `DATA_ZONE_MODELS` | no | Deployments that run in the EU data zone (default list in `server/models.mjs`) |
 | `REQUIRE_DATA_ZONE` | no | `true` hides and refuses all models not in that list (GDPR). Default `false` = they are shown with a warning |
 | `PORT` | no | Default 3000 |
 
@@ -99,22 +99,31 @@ Each value is `"edit"`, `"view"` (shown, read-only) or `"hidden"`. Without the f
 
 | Want to… | Edit |
 |---|---|
-| Add/change example buttons | `PRESETS` at the top of the `<script>` in `public/index.html` |
-| Change what "Retrieve" asks | `ticketPrompt` in `public/index.html` |
+| Add/change quick-task buttons | `PRESETS` in `public/js/presets.js` |
+| Change what "Retrieve" asks | `ticketPrompt` in `public/js/presets.js` |
 | Buttons that use your board | `PRESETS` entries with `board: true` and `prompt: (b) => …` |
-| Change the assistant's behaviour/language | `SYSTEM_PROMPT` in `server.mjs` |
+| Change the assistant's behaviour/language | `SYSTEM_PROMPT` in `server/prompts.mjs` (or ⚙ Settings, if allowed) |
+| Colours and layout | `public/app.css` / `public/index.html` |
 | Add a Jira/Confluence tool | In the MCP's own repo, [bfr/atlassian-mcp](https://github.com/bfr/atlassian-mcp) — see "Developing the MCP" below |
-| Fixed model list / fallback list | `AZURE_MODELS` in `.env`, or `FALLBACK_MODELS` in `server.mjs` |
+| Fixed model list / fallback list | `AZURE_MODELS` in `.env`, or `FALLBACK_MODELS` in `server/models.mjs` |
+
+For anything else, the **"Where is what"** table in [`CLAUDE.md`](CLAUDE.md) lists which file does what.
 
 ## How it works
 
 ```
-browser (public/index.html) ──▶ server.mjs ──▶ Azure Foundry (Responses API)
-                                    └─stdio─▶ atlassian-mcp ──▶ Jira / Confluence Cloud
+browser (public/) ──▶ server.mjs + server/ ──▶ Azure Foundry (Responses API)
+                              └─stdio─▶ atlassian-mcp ──▶ Jira / Confluence Cloud
 ```
 
 The server asks the model, runs whatever MCP tools it requests, feeds the results back, and repeats until the
-model has an answer. Keys stay on the server. See `CLAUDE.md` for details.
+model has an answer. Keys stay on the server.
+
+- `server.mjs` starts the server; the code is in `server/`, one file per job (prompts, chat loop, models, MCP connection, routes…).
+- `public/index.html` is the page layout, `public/app.css` the styles and `public/js/` the page's code, one module per feature.
+  Plain files, no build step: edit and refresh.
+- `npm test` runs the automated tests (no Azure or Jira needed).
+- Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md); file map: "Where is what" in [`CLAUDE.md`](CLAUDE.md).
 
 ## Developing the MCP
 

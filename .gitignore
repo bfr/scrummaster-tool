@@ -1,6 +1,5 @@
 node_modules/
 .env
-mcp/
 .DS_Store
 .az-models.json
 settings.json
