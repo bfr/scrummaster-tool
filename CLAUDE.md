@@ -157,6 +157,8 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
   `MAX_TOOL_ROUNDS` (8), then a final answer. Tool results are truncated to 30,000 chars.
 - **Safety default:** only MCP tools with `readOnlyHint: true` are exposed unless `ALLOW_WRITE_TOOLS=true`.
   The system prompt tells the model to treat issue/page text as data, not instructions.
+  When no write tools are available, `READ_ONLY_PROMPT` tells the model it is read-only (so it doesn't offer changes, but may
+  suggest or draft them for the user); otherwise `WRITE_MODE_PROMPT` explains the Approve/Reject step.
 - **Approve before change:** in `chat()`, every tool the MCP does not mark `readOnlyHint: true` pauses: the server sends an
   `approval_request` event, the UI shows an Approve/Reject box with the exact arguments, and the tool only runs after
   `POST /api/approve` with `approve: true`. No answer within 5 minutes (`APPROVAL_TIMEOUT_MS`), or a stopped chat, counts as Reject.
@@ -174,6 +176,9 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
 - **Change the "Retrieve ticket" behaviour:** edit `ticketPrompt` in `public/index.html`. It currently asks the model to fetch the
   ticket (the MCP's `jira_get_issue` tool) and summarize it. The search pop-up: `PICKERS.ticket` (and `openPicker`/`runPick`).
 - **Change tone/rules/language of answers:** edit `SYSTEM_PROMPT` in `server.mjs`.
+- **Choice buttons under answers:** `SYSTEM_PROMPT` asks the model to end option questions with a `[[choices]] … [[/choices]]`
+  block (`- short label :: full request`, the options themselves stay in the text); `splitChoices()`/`addChoices()` in
+  `public/index.html` hide the block and show each line as a button with the label that sends the full request.
 - **A new input in the sidebar (e.g. sprint ID, date range):** add the HTML in `<aside>`, a small JS handler that builds a prompt string and calls `send(prompt)`. The model figures out which tool to call from the MCP tool descriptions.
 - **Use a new/different MCP tool:** nothing to wire — tools are discovered automatically. Check `GET /api/tools` or the "Tools available" list in the sidebar. If it writes data, it needs `ALLOW_WRITE_TOOLS=true`.
 - **Add another MCP server (e.g. official Atlassian one):** `connectMcp()` currently manages one client. Generalise it to a list of clients, prefix tool names with the server name to avoid clashes, and route `callTool` by prefix.
