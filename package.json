@@ -6,7 +6,8 @@
   "description": "Chat GUI for scrum masters: Azure Foundry OpenAI models + Jira/Confluence via atlassian-mcp",
   "scripts": {
     "start": "node server.mjs",
-    "dev": "node --watch server.mjs"
+    "dev": "node --watch server.mjs",
+    "test": "node --test"
   },
   "engines": {
     "node": ">=22"
