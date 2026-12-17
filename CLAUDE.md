@@ -91,6 +91,8 @@ whether they are set. Check with e.g. `grep -c '^AZURE_API_KEY=.\+' .env`.
 - After editing `.env` or anything in `server.mjs`/`server/`, restart. Changes in `public/` only need a browser refresh.
 - If the user wants to see it, run the server in the background and `open http://localhost:3000`.
 - `npm test` runs the automated tests (no Azure or Jira needed). Run them after every change.
+- After `git pull`: `npm install`, then restart the server (a page refresh alone isn't enough when server files changed).
+- `mcp/` (git-ignored), if present, is an old copy of a previous third-party MCP; it is no longer used and can be deleted.
 
 ## Environment variables
 

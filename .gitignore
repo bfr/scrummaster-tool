@@ -5,3 +5,4 @@ node_modules/
 settings.json
 .local-settings.json
 usage.jsonl
+mcp/
