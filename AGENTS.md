@@ -205,6 +205,8 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
   (`label`, `hint`, `prompt`). The prompt is just a message sent to the assistant. For a button about the team's board, set
   `board: true` and make `prompt` a function ``(b) => `…${b.name}… (id ${b.id})…` ``; without a chosen board the button asks for one.
   `label`/`hint` may also be functions of the board (e.g. "Active sprint" becomes "Board overview" when `b.type === 'kanban'`).
+  The button's colour comes from its group (`group`: `board` purple, `mine` teal, `docs` sky blue, `help` grey; see `PRESET_GROUPS`).
+  Without `group`, board buttons are `board` and others `help`. Keep a group's buttons next to each other (a small gap starts each group).
 - **Change the "Retrieve ticket" behaviour:** edit `ticketPrompt` in `public/index.html`. It currently asks the model to fetch the
   ticket (the MCP's `jira_get_issue` tool) and summarize it. The search pop-up: `PICKERS.ticket` (and `openPicker`/`runPick`).
 - **Ticket window (click a card on a kanban/sprint board):** `kanbanHtml()` gives every card with an issue key `data-key`; a click

@@ -215,8 +215,9 @@
   main { background: var(--glow), var(--bg); }
   .board-current, .preset, input.ticket { background: var(--panel); box-shadow: var(--shadow); }
   .preset { border-left: 4px solid var(--c, var(--accent)); }
-  .preset:nth-child(5n+1) { --c: var(--accent); } .preset:nth-child(5n+2) { --c: var(--teal); } .preset:nth-child(5n+3) { --c: var(--amber); }
-  .preset:nth-child(5n+4) { --c: var(--pink); } .preset:nth-child(5n+5) { --c: var(--sky); }
+  /* Quick-task colour = its group (PRESET_GROUPS in the script); a little extra space where a new group starts. */
+  .preset.g-board { --c: var(--accent); } .preset.g-mine { --c: var(--teal); } .preset.g-docs { --c: var(--sky); } .preset.g-help { --c: var(--slate); }
+  .preset.group-start:not(:first-child) { margin-top: 8px; }
   .preset:hover { border-color: var(--c, var(--accent)); background: var(--panel2); }
   .msg.assistant { background: var(--panel); box-shadow: var(--shadow); border-left: 3px solid var(--accent); }
   .msg.user { box-shadow: var(--shadow); }
@@ -249,7 +250,7 @@
     aside { flex: none; width: auto; max-height: 42vh; padding: 12px; gap: 12px; border-right: 0; border-bottom: 1px solid var(--border); }
     aside section:has(#tools) { display: none; }
     .presets { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
-    .preset { flex: none; width: 170px; }
+    .preset { flex: none; width: 170px; } .preset.group-start:not(:first-child) { margin: 0 0 0 8px; }
     #log { padding: 12px; } form#composer { padding: 6px 12px 12px; }
     .msg.user { max-width: 92%; }
     .kanban { grid-auto-columns: minmax(150px, 1fr); }
@@ -396,6 +397,9 @@
 <script>
 // ─── EDIT ME: example buttons. `prompt` is sent to the assistant as-is. ───
 // board: true = needs the board chosen under "Board & Ticket"; then `prompt` is a function that gets that board.
+// group (optional) picks the button's colour, see PRESET_GROUPS: board buttons default to 'board', others to 'help'.
+// Keep buttons of one group next to each other.
+const PRESET_GROUPS = { board: 'Your team\'s board', mine: 'Your own work', docs: 'Confluence', help: 'Help and setup' };
 const PRESETS = [
   { label: 'Daily stand-up', hint: 'What changed since the last working day', board: true,
     prompt: (b) => `Prepare our daily stand-up for board "${b.name}" (id ${b.id}). Use jira_recent_changes for this board. Summarise by person: what moved forward, what is new, what is flagged or blocked. Then point out anything that looks stuck. Keep it short.` },
@@ -411,8 +415,8 @@ const PRESETS = [
     prompt: (b) => `What is the velocity of board "${b.name}" (id ${b.id}) over the last 6 sprints, and what should we commit to in the next sprint?` },
   { label: 'Stale issues', hint: 'In progress, no update in 5 days', board: true,
     prompt: (b) => `Which issues on board "${b.name}" (id ${b.id}) (its active sprint, if it has one) are in progress but have not been updated in the last 5 days?` },
-  { label: 'My open issues', hint: 'Assigned to me, not done', prompt: 'List my unresolved Jira issues (assignee = currentUser()), most recently updated first.' },
-  { label: 'Recent Confluence', hint: 'Pages changed this week', prompt: 'Which Confluence pages were changed in the last 7 days? Show title, space and link.' },
+  { label: 'My open issues', hint: 'Assigned to me, not done', group: 'mine', prompt: 'List my unresolved Jira issues (assignee = currentUser()), most recently updated first.' },
+  { label: 'Recent Confluence', hint: 'Pages changed this week', group: 'docs', prompt: 'Which Confluence pages were changed in the last 7 days? Show title, space and link.' },
   { label: 'Check connection', hint: 'Which Atlassian account is used', prompt: 'Check the Atlassian connection and tell me which account and site you use.' },
   { label: 'What can you do?', hint: 'List tools and examples', prompt: 'What tools do you have and what can I ask you?' },
 ];
@@ -1033,9 +1037,12 @@ pickDlg.addEventListener('click', (e) => { if (e.target === pickDlg) pickDlg.clo
 
 function renderPresets() {
   $('presets').innerHTML = '';
+  let lastGroup = null;
   PRESETS.forEach((p) => {
     const b = document.createElement('button');
-    b.className = 'preset' + (p.board && !board ? ' needs' : '');
+    const group = PRESET_GROUPS[p.group] ? p.group : p.board ? 'board' : 'help';
+    b.className = `preset g-${group}` + (group !== lastGroup ? ' group-start' : '') + (p.board && !board ? ' needs' : '');
+    b.title = PRESET_GROUPS[group]; lastGroup = group;
     const val = (x) => (typeof x === 'function' ? x(board) : x); // label/hint may depend on the board
     b.innerHTML = `${esc(val(p.label))}<small>${esc(p.board && !board ? 'Choose a board first' : val(p.hint))}</small>`;
     b.onclick = () => {
