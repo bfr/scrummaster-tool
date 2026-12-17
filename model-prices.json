@@ -1,0 +1,137 @@
+{
+  "_comment": "Prices for the app's Usage window, per 1 million tokens. \"deployments\" maps Azure deployment names to entries in \"models\" (a deployment not listed there is looked up by its own name; null = no price known, only tokens are shown). Edit this file when prices change; the app rereads it for every answer and when the Usage window opens.",
+  "currency": "EUR",
+  "currency_note": "The price list did not state its currency; EUR is assumed (please confirm).",
+  "checked": "2026-12-10",
+  "price_note": "These are EU Data Zone prices. Global deployments (here gpt-4o) are usually a little cheaper, so their costs are slight overestimates.",
+  "deployments": {
+    "gpt-5.5": "gpt-5.5",
+    "gpt-5.1": "gpt-5.1",
+    "gpt-5": "gpt-5",
+    "gpt-5-mini": "gpt-5-mini",
+    "gpt-5-nano": "gpt-5-nano",
+    "gpt-4o": "gpt-4o-2024-11-20",
+    "gpt-6.1-sol": null
+  },
+  "models": {
+    "gpt-5.5": {
+      "name": "GPT-5.5",
+      "input": 4.84,
+      "cached_input": 0.49,
+      "output": 29.04,
+      "source": "Data Zone price list provided 2026-12-10"
+    },
+    "gpt-5.5-long": {
+      "name": "GPT-5.5 Long Context",
+      "input": 9.68,
+      "cached_input": 0.97,
+      "output": 43.56,
+      "source": "Data Zone price list provided 2026-12-10"
+    },
+    "gpt-5.1": {
+      "name": "GPT-5.1",
+      "input": 1.21,
+      "cached_input": 0.13,
+      "output": 9.68,
+      "source": "Data Zone price list provided 2026-12-10"
+    },
+    "gpt-5": {
+      "name": "GPT-5",
+      "input": 1.21,
+      "cached_input": 0.13,
+      "output": 9.68,
+      "source": "Data Zone price list provided 2026-12-10"
+    },
+    "gpt-5-mini": {
+      "name": "GPT-5-mini",
+      "input": 0.25,
+      "cached_input": 0.03,
+      "output": 1.94,
+      "source": "Data Zone price list provided 2026-12-10"
+    },
+    "gpt-5-nano": {
+      "name": "GPT-5-nano",
+      "input": 0.05,
+      "cached_input": 0.01,
+      "output": 0.39,
+      "source": "Data Zone price list provided 2026-12-10"
+    },
+    "gpt-4o-2024-11-20": {
+      "name": "GPT-4o 2024-11-20",
+      "input": 2.41993,
+      "cached_input": 1.21,
+      "output": 9.6797,
+      "source": "Data Zone price list provided 2026-12-10"
+    },
+    "gpt-6-sol-short": {
+      "name": "GPT-6 Sol (short)",
+      "input": 2.112,
+      "cached_input": 0.212,
+      "output": 10.56,
+      "source": "Data Zone price list provided 2026-12-10"
+    },
+    "gpt-6-sol-long": {
+      "name": "GPT-6 Sol (long)",
+      "input": 4.224,
+      "cached_input": 0.423,
+      "output": 15.84,
+      "source": "Data Zone price list provided 2026-12-10"
+    },
+    "gpt-5.4-short": {
+      "name": "GPT-5.4 (<272k)",
+      "input": 2.42,
+      "cached_input": 0.25,
+      "output": 14.52,
+      "source": "Data Zone price list provided 2026-12-10"
+    },
+    "gpt-5.4-mini": {
+      "name": "GPT-5.4 mini",
+      "input": 0.73,
+      "cached_input": 0.08,
+      "output": 4.36,
+      "source": "Data Zone price list provided 2026-12-10"
+    },
+    "gpt-5.2": {
+      "name": "GPT-5.2",
+      "input": 1.7,
+      "cached_input": 0.17,
+      "output": 13.56,
+      "source": "Data Zone price list provided 2026-12-10"
+    },
+    "gpt-4.1": {
+      "name": "GPT-4.1",
+      "input": 1.94,
+      "cached_input": 0.49,
+      "output": 7.75,
+      "source": "Data Zone price list provided 2026-12-10"
+    },
+    "gpt-4.1-mini": {
+      "name": "GPT-4.1-mini",
+      "input": 0.39,
+      "cached_input": 0.1,
+      "output": 1.55,
+      "source": "Data Zone price list provided 2026-12-10"
+    },
+    "gpt-4.1-nano": {
+      "name": "GPT-4.1-nano",
+      "input": 0.1,
+      "cached_input": 0.03,
+      "output": 0.39,
+      "source": "Data Zone price list provided 2026-12-10"
+    },
+    "o3-2025-04-16": {
+      "name": "o3 2025-04-16",
+      "input": 1.94,
+      "cached_input": 0.49,
+      "output": 7.75,
+      "source": "Data Zone price list provided 2026-12-10"
+    },
+    "o4-mini-2025-04-16": {
+      "name": "o4-mini 2025-04-16",
+      "input": 1.07,
+      "cached_input": 0.27,
+      "output": 4.26,
+      "source": "Data Zone price list provided 2026-12-10"
+    }
+  }
+}

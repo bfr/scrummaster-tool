@@ -106,7 +106,7 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
                                                    └──stdio──▶ node_modules/atlassian-mcp/server.mjs ──▶ Jira / Confluence Cloud REST APIs
 ```
 - `server.mjs` — the whole backend (no framework). Sections: MCP connection, Azure model list, chat loop, HTTP routes.
-  - `GET /api/status`, `GET /api/models`, `GET /api/tools`, `GET`/`POST /api/settings` (server settings), `POST /api/chat` (body: `model`, `effort`, `history`, optional `board` and `language`;
+  - `GET /api/status`, `GET /api/models`, `GET /api/tools`, `GET /api/usage` (Usage window), `GET`/`POST /api/settings` (server settings), `POST /api/chat` (body: `model`, `effort`, `history`, optional `board` and `language`;
     streams newline-delimited JSON events: `tool_call`, `approval_request`, `tool_result`, `notice`, `message`, `error`),
     `POST /api/approve` (`{id, approve}`: answers an `approval_request`).
   - Direct, no-AI endpoints: `GET /api/boards?q=` (board picker), `GET /api/issues/find?q=&project=` (ticket search) and
@@ -196,6 +196,15 @@ browser (public/index.html)  ──HTTP/NDJSON──▶  server.mjs  ──▶ A
   The decision which tools need approval is made on the server from the MCP's own annotations, never by the browser.
 - **MCP process:** if it crashes, `connectMcp()` restarts it up to 5 times with growing delays. `/api/chat` accepts only
   plain `user`/`assistant` messages from the browser.
+- **Usage and costs:** `callModel()` and `probeReasoning()` call `recordUsage()` after every successful Azure call, which appends one line
+  to `usage.jsonl` (git-ignored): time, deployment, `kind` (`chat` or `check`) and tokens (`input`, `cached`, `output`, `reasoning`). Never
+  prompts or answers. Costs are computed when shown (`costOf()`, `usageReport()`), from `model-prices.json` (per 1M tokens: `input`,
+  `cached_input`, `output`; `deployments` maps deployment names to price entries, `null` = no price), so a corrected price also fixes past
+  costs. Cached tokens are part of input and billed at `cached_input`; reasoning tokens are part of output. The file is reread for every
+  answer and when the Usage window opens (no restart). The UI: header button → `#usageDlg` (`openUsage()`/`renderUsage()`, today / this
+  month / all time, per deployment and total) and the cost at the end of each answer's token line. Prices are the EU Data Zone list in
+  EUR (currency not stated in the source list, assumed EUR); global deployments are slightly overestimated. When prices change, update
+  `model-prices.json` and its `checked` date; a new deployment needs an entry in `deployments` (otherwise it shows "no price").
 - **Errors/retries:** 429/5xx/network failures are retried 3× with backoff; other Azure errors surface in the UI as `Azure <status>: <message>`.
   Diagnose 401/403 → key; 404 → deployment name/endpoint; 400 → model capabilities; 429 → quota.
 - Never log keys or full prompts.

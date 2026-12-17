@@ -42,6 +42,7 @@
   .iconbtn:hover { color: var(--text); border-color: var(--accent); }
   .iconbtn::after { content: attr(data-tip); position: absolute; top: calc(100% + 10px); left: 0; width: max-content; max-width: 280px; white-space: pre-line; text-align: left; background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: none; box-shadow: 0 8px 24px #0006; opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 20; }
   .iconbtn:hover::after, .iconbtn:focus-visible::after { opacity: 1; }
+  #openUsage::after, #openSettings::after { left: auto; right: 0; } /* near the right edge: open the tip leftwards */
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); display: inline-block; }
   .dot.ok { background: var(--ok); } .dot.bad { background: var(--err); }
   .layout { flex: 1; display: flex; min-height: 0; }
@@ -101,6 +102,11 @@
   #toolsBox[open] summary::before { transform: rotate(90deg); }
   #toolsBox summary h3 { margin: 0; } #toolsBox[open] summary { margin-bottom: 10px; }
   #toolsBox summary:hover h3 { color: var(--text); }
+  .usage table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+  .usage th, .usage td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+  .usage th:first-child, .usage td:first-child { text-align: left; } .usage th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  .usage tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid var(--border); }
+  .usage .big { font-size: 26px; font-weight: 700; margin: 12px 0 0; } .usage .big small { font-size: 13px; color: var(--muted); font-weight: 400; }
   .tools-list { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 5px; }
   .tools-list span { background: var(--panel2); border: 1px solid var(--border); border-radius: 6px; padding: 2px 7px; font-family: ui-monospace, Menlo, monospace; }
   main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
@@ -275,6 +281,7 @@
   <span class="ctl" id="zone" title=""></span>
   <span class="ctl" title="Atlassian MCP connection"><span id="mcpDot" class="dot"></span><span id="mcpText">MCP</span></span>
   <button class="ghost" id="clear">New chat</button>
+  <button class="iconbtn" id="openUsage" aria-label="Usage and costs" data-tip="Usage and costs"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="6" width="4" height="15" rx="1"/><rect x="17" y="9" width="4" height="12" rx="1"/></svg></button>
   <button class="iconbtn" id="openSettings" aria-label="Settings" data-tip="Settings">⚙</button>
 </header>
 <div id="banner"></div>
@@ -378,6 +385,19 @@
   <div id="issueBody"></div>
   <div class="muted" id="issueMsg"></div>
   <div class="dlg-actions" id="issueActions"></div>
+</dialog>
+
+<!-- Usage window: tokens and costs per model, from usage.jsonl and model-prices.json on the server (GET /api/usage). -->
+<dialog id="usageDlg" class="wide">
+  <h3>Usage and costs</h3>
+  <div class="filters" id="usagePeriods">
+    <label class="check"><input type="radio" name="usagePeriod" value="today" checked> Today</label>
+    <label class="check"><input type="radio" name="usagePeriod" value="month"> This month</label>
+    <label class="check"><input type="radio" name="usagePeriod" value="all"> All time</label>
+  </div>
+  <div id="usageBody" class="usage"></div>
+  <div class="muted" id="usageNotes"></div>
+  <div class="dlg-actions"><button class="ghost" id="usageClose">Close</button></div>
 </dialog>
 
 <dialog id="refreshDlg">
@@ -766,7 +786,8 @@ async function send(text) {
           const { body, choices } = splitChoices(ev.content);
           const m = add('assistant', '');
           m.dataset.raw = body;
-          const u = ev.usage; if (u) m.dataset.meta = `<div class="meta">${esc($('model').value)} · ${esc(String(u.prompt_tokens))} in / ${esc(String(u.completion_tokens))} out tokens</div>`;
+          const u = ev.usage; if (u) m.dataset.meta = `<div class="meta">${esc($('model').value)} · ${esc(String(u.prompt_tokens))} in / ${esc(String(u.completion_tokens))} out tokens`
+            + `${typeof u.cost === 'number' ? ' · ' + esc(money(u.cost, u.currency)) : ''}</div>`;
           renderAnswer(m);
           log.insertBefore(m, typing);
           // The model's raw answer incl. the hidden [[choices]] block; shown only with Settings → "Show raw answers".
@@ -945,6 +966,43 @@ async function saveIssue() {
   }
   openIssue(iv.issue.key, '✅ Saved in Jira. Boards already shown in the chat don\'t update by themselves.');
 }
+
+// ─── Usage window (header button): tokens and costs per model; the server keeps the log and the prices. ───
+const money = (v, cur = 'EUR') => { // small amounts keep 4 decimals so a single answer isn't shown as 0.00
+  const digits = Math.abs(v) < 0.01 ? 4 : 2;
+  try { return new Intl.NumberFormat('en-GB', { style: 'currency', currency: cur, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v); }
+  catch { return `${v.toFixed(digits)} ${cur}`; }
+};
+const num = (n) => new Intl.NumberFormat('en-GB').format(n);
+let usageData = null;
+async function openUsage() {
+  $('usageBody').innerHTML = '<p class="muted">Loading…</p>'; $('usageNotes').textContent = '';
+  if (!$('usageDlg').open) $('usageDlg').showModal();
+  usageData = await getJson('/api/usage');
+  renderUsage();
+}
+function renderUsage() {
+  const d = usageData;
+  if (!d || d.error) { $('usageBody').innerHTML = `<p class="muted">⚠ ${esc(d?.error || 'No data')}</p>`; return; }
+  const period = document.querySelector('input[name="usagePeriod"]:checked').value;
+  const p = d.periods[period], cur = d.currency;
+  const cost = (m) => (m.priced === false ? '<span class="muted" title="No price in model-prices.json">no price</span>' : esc(money(m.cost, cur)));
+  const row = (m, name) => `<td>${name}</td><td>${num(m.calls)}</td><td>${num(m.input)}</td><td>${num(m.cached)}</td><td>${num(m.output)}</td><td>${cost(m)}</td>`;
+  $('usageBody').innerHTML = !p.models.length ? '<p class="muted">No model calls in this period.</p>'
+    : `<p class="big">${esc(money(p.total.cost, cur))} <small>${num(p.total.input + p.total.output)} tokens in ${num(p.total.calls)} model calls</small></p>`
+      + '<table><thead><tr><th>Model</th><th>Calls</th><th>Input</th><th>of which cached</th><th>Output</th><th>Cost</th></tr></thead><tbody>'
+      + p.models.map((m) => `<tr>${row(m, esc(m.model))}</tr>`).join('') + '</tbody>'
+      + (p.models.length > 1 ? `<tfoot><tr>${row(p.total, 'Total')}</tr></tfoot>` : '') + '</table>';
+  $('usageNotes').innerHTML = [
+    p.unpriced.length ? `⚠ No price for ${esc(p.unpriced.join(', '))}: the total leaves ${p.unpriced.length === 1 ? 'it' : 'them'} out.` : '',
+    `Prices per 1M tokens from model-prices.json${d.checked ? ` (checked ${esc(d.checked)})` : ''}, in ${esc(cur)}. ${d.notes.map(esc).join(' ')}`,
+    'Each answer is usually several model calls (one per tool round). Output includes reasoning tokens. Logged since '
+      + (d.since ? esc(new Date(d.since).toLocaleDateString('en-GB')) : 'now') + ' in usage.jsonl on this computer.',
+  ].filter(Boolean).map((x) => `<p>${x}</p>`).join('');
+}
+$('openUsage').onclick = openUsage;
+$('usageClose').onclick = () => $('usageDlg').close();
+document.querySelectorAll('input[name="usagePeriod"]').forEach((r) => { r.onchange = renderUsage; });
 
 // ─── One search pop-up for both "Choose your board" and "Find a ticket" (direct Jira lookups; no AI involved) ───
 // Each picker: title, placeholder, filters (show the ticket filters?), search(q) → { items, msg } or { error }, item(x) → HTML, pick(x).

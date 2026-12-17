@@ -5,3 +5,4 @@ mcp/
 .az-models.json
 settings.json
 .local-settings.json
+usage.jsonl

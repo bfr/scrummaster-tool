@@ -8,7 +8,7 @@
 // Keys never leave this process. Binds to localhost only.
 import 'dotenv/config';
 import http from 'node:http';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile, appendFile } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { promisify } from 'node:util';
@@ -153,6 +153,76 @@ async function saveServerSettings(body) {
     console.log(`Write tools ${allowWrite() ? 'ENABLED' : 'disabled'} from the app's settings; restarting the MCP`);
     await restartMcp(); // the MCP registers write tools only when started with ALLOW_WRITE_TOOLS=true
   }
+}
+
+// ───────────────────────── Usage and costs (header button, Usage window) ─────────────────────────
+// Every model call is appended to usage.jsonl (git-ignored): time, deployment, kind ('chat' or 'check' = reasoning-level probe)
+// and tokens. No prompts or answers. Costs are worked out when shown, from model-prices.json (per 1M tokens), so fixing a
+// price also fixes past costs. Cached input tokens are part of input_tokens; reasoning tokens are part of output_tokens.
+const USAGE_FILE = join(here, 'usage.jsonl'), PRICES_FILE = join(here, 'model-prices.json');
+let prices = { models: {}, deployments: {} };
+async function loadPrices() {
+  const p = await readJson(PRICES_FILE);
+  prices = { ...p, models: p.models || {}, deployments: p.deployments || {}, currency: p.currency || 'EUR' };
+}
+/** Price entry for a deployment, or null (not listed, mapped to null, or in another currency). */
+function priceOf(deployment) {
+  const key = Object.hasOwn(prices.deployments, deployment) ? prices.deployments[deployment] : deployment;
+  const p = key ? prices.models[key] : null;
+  return p && typeof p.input === 'number' && typeof p.output === 'number' && (!p.currency || p.currency === prices.currency) ? p : null;
+}
+function costOf(deployment, u) {
+  const p = priceOf(deployment);
+  if (!p) return null;
+  const cached = Math.min(u.cached || 0, u.input || 0);
+  return (((u.input || 0) - cached) * p.input + cached * (p.cached_input ?? p.input) + (u.output || 0) * p.output) / 1e6;
+}
+const usageOf = (json) => ({
+  input: json?.usage?.input_tokens || 0, cached: json?.usage?.input_tokens_details?.cached_tokens || 0,
+  output: json?.usage?.output_tokens || 0, reasoning: json?.usage?.output_tokens_details?.reasoning_tokens || 0,
+});
+function recordUsage(model, kind, u) {
+  if (!u.input && !u.output) return;
+  appendFile(USAGE_FILE, JSON.stringify({ t: new Date().toISOString(), model, kind, ...u }) + '\n')
+    .catch((e) => console.error(`Could not write ${USAGE_FILE}: ${e.message}`));
+}
+const localDay = (d) => d.toLocaleDateString('sv-SE'); // YYYY-MM-DD in this computer's time zone
+
+/** Totals per deployment for today, this month and all time. */
+async function usageReport() {
+  await loadPrices();
+  let text = '';
+  try { text = await readFile(USAGE_FILE, 'utf8'); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  const today = localDay(new Date()), month = today.slice(0, 7);
+  const periods = { today: new Map(), month: new Map(), all: new Map() };
+  let since = null;
+  for (const line of text.split('\n')) {
+    let r;
+    try { r = JSON.parse(line); } catch { continue; }
+    if (!r?.t || typeof r.model !== 'string') continue;
+    since ??= r.t;
+    const day = localDay(new Date(r.t));
+    const add = (map) => {
+      const row = map.get(r.model) || { model: r.model, calls: 0, input: 0, cached: 0, output: 0, reasoning: 0, cost: 0, priced: !!priceOf(r.model) };
+      row.calls++;
+      for (const k of ['input', 'cached', 'output', 'reasoning']) row[k] += Number(r[k]) || 0;
+      row.cost += costOf(r.model, r) || 0;
+      map.set(r.model, row);
+    };
+    add(periods.all);
+    if (day.startsWith(month)) add(periods.month);
+    if (day === today) add(periods.today);
+  }
+  const summary = (map) => {
+    const models = [...map.values()].sort((a, b) => b.cost - a.cost || b.input + b.output - a.input - a.output);
+    const total = { calls: 0, input: 0, cached: 0, output: 0, reasoning: 0, cost: 0 };
+    for (const m of models) for (const k of Object.keys(total)) total[k] += m[k];
+    return { models, total, unpriced: models.filter((m) => !m.priced).map((m) => m.model) };
+  };
+  return {
+    currency: prices.currency, checked: prices.checked || null, notes: [prices.currency_note, prices.price_note].filter(Boolean),
+    since, periods: { today: summary(periods.today), month: summary(periods.month), all: summary(periods.all) },
+  };
 }
 
 // ───────────────────────── MCP ─────────────────────────
@@ -343,7 +413,7 @@ async function probeReasoning(model) {
         body: JSON.stringify({ model, input: 'hi', max_output_tokens: 16, reasoning: { effort: level }, store: false }),
         signal: AbortSignal.timeout(30000),
       });
-      if (r.ok) return [level, true];
+      if (r.ok) { recordUsage(model, 'check', usageOf(await r.json().catch(() => null))); return [level, true]; }
       if (r.status === 400) return [level, false];
     } catch {}
     return [level, null]; // unknown (rate limit, timeout...)
@@ -372,7 +442,11 @@ async function callModel({ model, effort, instructions, input, tools }) {
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(180000),
     }).catch((e) => ({ ok: false, status: 0, text: async () => e.message }));
-    if (r.ok) return { json: await r.json(), droppedEffort };
+    if (r.ok) {
+      const json = await r.json();
+      recordUsage(model, 'chat', usageOf(json));
+      return { json, droppedEffort };
+    }
     const text = await r.text();
     // Models without reasoning (e.g. gpt-4o) reject reasoning settings: retry once without them.
     if (r.status === 400 && (body.reasoning || body.include) && /reasoning/i.test(text)) {
@@ -493,7 +567,8 @@ async function chat({ model, effort, history, board, language }, emit, signal) {
   const instructions = systemPrompt() + (canWrite ? WRITE_MODE_PROMPT : READ_ONLY_PROMPT) + boardContext(board) + languageLine(language);
   const input = history.map((m) => ({ role: m.role, content: m.content }));
   const tools = mcp ? toOpenAiTools() : [];
-  let usage = { prompt_tokens: 0, completion_tokens: 0 };
+  let usage = { prompt_tokens: 0, completion_tokens: 0, cached_tokens: 0 };
+  await loadPrices(); // so price edits count without a restart
 
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
     if (signal.aborted) return;
@@ -501,6 +576,7 @@ async function chat({ model, effort, history, board, language }, emit, signal) {
     if (droppedEffort && round === 0) emit({ type: 'notice', text: `${model} does not support reasoning levels; used its default.` });
     usage.prompt_tokens += json.usage?.input_tokens || 0;
     usage.completion_tokens += json.usage?.output_tokens || 0;
+    usage.cached_tokens += json.usage?.input_tokens_details?.cached_tokens || 0;
     const output = json.output || [];
     const calls = output.filter((o) => o.type === 'function_call');
     const text = output.filter((o) => o.type === 'message')
@@ -508,7 +584,8 @@ async function chat({ model, effort, history, board, language }, emit, signal) {
 
     if (!calls.length) {
       if (!text && json.status === 'incomplete') throw new Error(`The model stopped before answering (${json.incomplete_details?.reason || 'incomplete'}).`);
-      emit({ type: 'message', content: text, usage });
+      const cost = costOf(model, { input: usage.prompt_tokens, cached: usage.cached_tokens, output: usage.completion_tokens });
+      emit({ type: 'message', content: text, usage: { ...usage, cost, currency: prices.currency } });
       return;
     }
     input.push(...output); // the model's own items (reasoning, function calls) go back in as they came
@@ -642,6 +719,9 @@ const server = http.createServer(async (req, res) => {
       settle(approve === true);
       return json(res, 200, { ok: true });
     }
+    if (req.method === 'GET' && pathname === '/api/usage') {
+      try { return json(res, 200, await usageReport()); } catch (e) { return json(res, 500, { error: e.message }); }
+    }
     if (req.method === 'GET' && pathname === '/api/tools') {
       return json(res, 200, { tools: mcpTools.map((t) => ({ name: t.name, description: t.description })) });
     }
@@ -670,6 +750,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 await loadServerSettings();
+await loadPrices();
 await connectMcp();
 server.listen(PORT, '127.0.0.1', () => console.log(`Scrummaster tool: http://localhost:${PORT}`));
 const shutdown = async () => { shuttingDown = true; await mcp?.close().catch(() => {}); process.exit(0); };
