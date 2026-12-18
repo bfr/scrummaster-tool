@@ -1,4 +1,5 @@
 // ─── The quick-task buttons in the sidebar. EDIT ME. ───
+// Full guide (adding, editing, writing prompts): AGENTS.md in this folder.
 // Each button is its own file in this folder. To change a button's name, hint or prompt, edit its file.
 // To add a button: copy a file, change it, and add it to QUICK_TASKS below with a new id (its file name). To remove one:
 // take it out of the list. The list sets the default order (keep buttons of one group next to each other).
