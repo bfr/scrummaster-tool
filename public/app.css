@@ -3,6 +3,7 @@
 
 /* Colours. Layers from back to front: --bg (chat background) < --side (header, sidebar) < --panel (cards, answers) < --panel2 (fields inside cards). */
 :root {
+  color-scheme: dark; /* built-in controls (checkboxes, scrollbars) drawn for a dark page; light themes set light */
   --bg: #0b1020; --side: #111833; --panel: #1a2142; --panel2: #232c55; --border: #303b6b;
   --text: #e8ebf5; --muted: #9aa3c2; --accent: #7c8cff; --accent2: #a78bfa;
   --teal: #2dd4bf; --amber: #f59e0b; --pink: #f472b6; --sky: #38bdf8; --warn: #facc15; --slate: #a5b4cf;
@@ -10,7 +11,7 @@
   --glow: radial-gradient(1200px 500px at 85% -10%, #7c8cff22, transparent), radial-gradient(900px 500px at -10% 110%, #2dd4bf14, transparent);
 }
 @media (prefers-color-scheme: light) {
-  :root:not(.theme-dark) { --bg: #e9edf7; --side: #f7f8fc; --panel: #ffffff; --panel2: #eef1fa; --border: #cfd6ea; --text: #161a2b; --muted: #5d6585;
+  :root:not(.theme-dark) { color-scheme: light; --bg: #e9edf7; --side: #f7f8fc; --panel: #ffffff; --panel2: #eef1fa; --border: #cfd6ea; --text: #161a2b; --muted: #5d6585;
           --accent: #4f5df0; --accent2: #7c3aed; --teal: #0d9488; --amber: #d97706; --pink: #db2777; --sky: #0284c7; --warn: #ca8a04; --slate: #64748b;
           --ok: #16a34a; --err: #dc2626; --shadow: 0 2px 10px #1a1f3a1a;
           --glow: radial-gradient(1200px 500px at 85% -10%, #4f5df01a, transparent), radial-gradient(900px 500px at -10% 110%, #0d948812, transparent); }
@@ -29,6 +30,7 @@ header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; back
 .logo { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: grid; place-items: center; color: #fff; font-size: 15px; }
 .ctl { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
 select, input, textarea, button { font: inherit; color: inherit; }
+input[type=checkbox], input[type=radio] { accent-color: var(--accent); } /* checked boxes in our colour, not the browser's blue */
 select, input.ticket { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px; outline: none; text-transform: none; letter-spacing: 0; font-size: 14px; }
 select:focus, input:focus, textarea:focus { border-color: var(--accent); }
 .zone { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; }
