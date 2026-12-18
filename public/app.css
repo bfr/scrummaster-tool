@@ -300,4 +300,6 @@ select:disabled { cursor: default; }
 #qtKanban { font-size: 12px; margin: 10px 0 0; }
 .dlg-actions .spacer { flex: 1; }
 #qtDlg .dlg-actions { gap: 8px; }
-#qtPrompt { resize: vertical; color: var(--muted); cursor: default; font-size: 13px; }
+/* Read-only prompt: no field background, dashed edge and grey text, so it doesn't look like an input. */
+#qtPrompt { resize: vertical; cursor: default; font-size: 13px; background: transparent; border-style: dashed; color: var(--muted); opacity: .75; }
+#qtPrompt:focus { border-color: var(--border); }
