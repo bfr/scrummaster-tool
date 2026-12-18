@@ -21,7 +21,7 @@ It is meant as a **template**: a simple, working starting point that you extend 
 - **Model selector** filled from the Azure deployments (looked up with just the API key; premade list as fallback)
 - **Reasoning level selector**: the app checks which levels the chosen model accepts and greys out the rest (disabled completely for models like gpt-4o)
 - **Board & Ticket** (sidebar): pick your team's board once in a search pop-up (by name or project key; the same pop-up as the ticket search); the browser remembers it and the assistant uses it. The × in the board box clears it (the × in the ticket field clears the text)
-- **Quick-task buttons** with predefined prompts, e.g. *Daily stand-up* (what changed on your board since the last working day), active sprint, backlog, velocity
+- **Quick-task buttons** with predefined prompts, e.g. *Daily stand-up* (what changed on your board since the last working day), active sprint, backlog, velocity. **Edit** next to *Quick tasks* lets you drag them into your own order, rename them (each keeps a *Reset to original*) and hide the ones you don't use; saved in `quick-tasks.json`.
 - **Ticket search:** type a key (`ABC-123`, or just `123` for your board's project) or words from the title and press the magnifier button (or Enter); pick the ticket from the list (an exact key is first, so Enter opens it). Optionally only one status (to do / in progress / done / not done) or only tickets assigned to you
 - **Ticket window:** click a card on a board in an answer (sprint or Kanban overview) to see the whole ticket: fields, description, subtasks, links and latest comments, read straight from Jira (no AI). With changes switched on (⚙ Settings) you can edit the title, status and story points, add a comment, and edit the description when it is plain enough to keep its formatting (no images, tables or mentions). **Review changes** shows exactly what will change; nothing is saved before **Confirm and save**. **Edit in Jira ↗** opens the ticket in Jira for everything else
 - **Usage and costs** (bar-chart button in the header): tokens and costs per model and in total, for today, this month and all time; each answer's token line also shows what it cost. Every model call is logged (tokens only, no text) in `usage.jsonl` on your computer; prices per model come from `model-prices.json` (Azure's [EUR price list](https://azure.microsoft.com/en-us/pricing/details/azure-openai/#pricing), checked 2026-12-18, with separate Global and Data Zone prices; edit the file when prices change or you add a deployment). Models without a price show tokens only
@@ -90,10 +90,10 @@ Click **Check connection** in the app to confirm Atlassian works. If something i
 ⚙ Settings → *Server* shows the **system prompt** and **Allow changes to Jira and Confluence**. Whether you can only see them or also change them is decided by `settings.json` in this folder (copy `settings.example.json`; restart after editing):
 
 ```json
-{ "systemPrompt": "edit", "allowWriteTools": "view" }
+{ "systemPrompt": "edit", "allowWriteTools": "view", "quickTasks": "edit" }
 ```
 
-Each value is `"edit"`, `"view"` (shown, read-only) or `"hidden"`. Without the file both are view-only. Changes made in the app are saved in `.local-settings.json`; *Reset to default* restores the built-in prompt. **Allow changes** covers both the AI's changes (each one waits for Approve) and the **Edit** button in the ticket window.
+Each value is `"edit"`, `"view"` (shown, read-only) or `"hidden"`. Without the file all are view-only. `quickTasks` decides whether the **Edit** link next to *Quick tasks* is shown. Changes made in the app are saved in `.local-settings.json`; *Reset to default* restores the built-in prompt. **Allow changes** covers both the AI's changes (each one waits for Approve) and the **Edit** button in the ticket window.
 
 ## Customising
 

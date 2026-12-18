@@ -6,9 +6,10 @@ import { QUICK_TASKS, GROUPS, forBoard, ticketPrompt, tidy } from '../public/js/
 const BOARDS = { none: null, scrum: { id: 220, name: 'Team board', type: 'scrum' }, kanban: { id: 318, name: 'Flow', type: 'kanban' } };
 
 test('every button has a label, a hint and a prompt, for every kind of board', () => {
-  assert.ok(QUICK_TASKS.length > 0);
-  QUICK_TASKS.forEach((task, i) => {
-    assert.ok(task && typeof task === 'object', `button ${i + 1} in QUICK_TASKS is missing (check the import)`);
+  assert.ok(Object.keys(QUICK_TASKS).length > 0);
+  Object.entries(QUICK_TASKS).forEach(([id, task], i) => {
+    assert.match(id, /^[a-z0-9][a-z0-9-]{0,59}$/, `id "${id}": use small letters, digits and dashes`);
+    assert.ok(task && typeof task === 'object', `button ${id} in QUICK_TASKS is missing (check the import)`);
     for (const [kind, board] of Object.entries(BOARDS)) {
       const t = forBoard(task, board), name = `${t.label || `button ${i + 1}`} (${kind})`;
       assert.ok(typeof t.label === 'string' && t.label.trim(), `${name}: label`);
@@ -24,7 +25,7 @@ test('every button has a label, a hint and a prompt, for every kind of board', (
 });
 
 test('no two buttons share a label', () => {
-  const labels = QUICK_TASKS.map((t) => t.label);
+  const labels = Object.values(QUICK_TASKS).map((t) => t.label);
   assert.equal(new Set(labels).size, labels.length);
 });
 

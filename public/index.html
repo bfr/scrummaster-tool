@@ -45,7 +45,12 @@
       </div>
     </section>
     <section>
-      <h3>Quick tasks</h3>
+      <div class="qt-head"><h3>Quick tasks</h3><button class="linkbtn" id="qtEdit" type="button" title="Reorder, rename or hide buttons" hidden>Edit</button></div>
+      <div class="qt-tools" id="qtTools" hidden>
+        <span class="muted">Drag to reorder · click to rename · × to hide</span>
+        <button class="ghost small" id="qtReset" type="button">Reset order and visibility</button>
+      </div>
+      <div class="muted" id="qtMsg"></div>
       <div class="presets" id="presets"></div>
     </section>
     <section>
@@ -130,6 +135,21 @@
   <div id="issueBody"></div>
   <div class="muted" id="issueMsg"></div>
   <div class="dlg-actions" id="issueActions"></div>
+</dialog>
+
+<!-- Quick-task editor: opens when a quick-task button is clicked in Edit mode. Changes only the button's text, not its prompt. -->
+<dialog id="qtDlg">
+  <h3>Edit quick task</h3>
+  <p class="muted dlg-note">Only the button's text changes; what it asks the assistant stays the same.</p>
+  <div class="iform">
+    <label>Original title</label><div class="qt-orig" id="qtOrigTitle"></div>
+    <label for="qtTitle">Title</label><input id="qtTitle" maxlength="60" autocomplete="off">
+    <label>Original description</label><div class="qt-orig" id="qtOrigDesc"></div>
+    <label for="qtDesc">Description</label><input id="qtDesc" maxlength="120" autocomplete="off">
+  </div>
+  <p class="muted" id="qtKanban" hidden></p>
+  <label class="check"><input type="checkbox" id="qtVisible"> Show this button</label>
+  <div class="dlg-actions"><button class="ghost" id="qtOriginal" type="button">Reset to original</button><span class="spacer"></span><button class="ghost" id="qtCancel" type="button">Cancel</button><button class="primary" id="qtSave" type="button">Save</button></div>
 </dialog>
 
 <!-- Usage window: tokens and costs per model, from usage.jsonl and model-prices.json on the server (GET /api/usage). -->

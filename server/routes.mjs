@@ -11,6 +11,7 @@ import { mcpStatus, mcpTools, restartMcp } from './mcp.mjs';
 import { listModels, clearModelCache, refreshFromAz, azStatus, REQUIRE_DATA_ZONE, isDataZone } from './models.mjs';
 import { probeReasoning } from './azure.mjs';
 import { usageReport } from './usage.mjs';
+import { quickTaskLayout, saveQuickTaskLayout } from './quick-tasks.mjs';
 import { findBoards, findIssues, getIssue, editIssue } from './jira-direct.mjs';
 import { chat, cleanHistory, answerApproval } from './chat.mjs';
 
@@ -32,6 +33,10 @@ const ROUTES = {
     }
     return settingsView();
   },
+
+  // ── Quick-task buttons: order, hidden ones, own titles (the buttons themselves are public/js/quick-tasks/) ──
+  'GET /api/quick-tasks': () => quickTaskLayout(),
+  'POST /api/quick-tasks': async ({ body }) => saveQuickTaskLayout(await body(100_000)),
 
   // ── Models (header dropdown, reasoning levels, "Refresh models and regions") ──
   'GET /api/models': () => listModels().catch((e) => { throw httpError(502, e.message); }),

@@ -32,7 +32,8 @@ How it works in detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | Sending questions, streamed answers, tool-call box, Approve card, follow-up buttons | `public/js/chat.js` |
 | How answers look: Markdown, ```` ```kanban ````/```` ```progress ```` blocks, callouts, plain text, `[[choices]]` | `public/js/format.js` |
 | The chosen board (stored in the browser) | `public/js/board.js` |
-| Board box, quick-task buttons' rendering, tools list | `public/js/sidebar.js` |
+| Quick-task buttons on screen and their Edit mode (drag to reorder, rename, hide) | `public/js/quick-tasks-ui.js`, saved by `server/quick-tasks.mjs` in `quick-tasks.json` |
+| Board box, tools list | `public/js/sidebar.js` |
 | "Choose your board" / "Find a ticket" pop-up (`PICKERS`), the ticket row | `public/js/pickers.js` |
 | Ticket window (click a kanban card) | `public/js/issue.js` |
 | ⚙ Settings dialog (`SETTINGS`, `setting(id)`) | `public/js/settings.js` |
@@ -76,6 +77,8 @@ whether they are set. Check with e.g. `grep -c '^AZURE_API_KEY=.\+' .env`.
      pages; also editing tickets in the ticket window)? Every change still waits for your Approve or Confirm." → `allowWriteTools`: `"edit"` only if they clearly want it, otherwise `"view"`.
    If they don't know, use `settings.example.json` as is (prompt editable, write access view-only). Say that the file can be
    changed later and that the app must be restarted after editing it. If `settings.json` exists, just tell them what it allows.
+   `settings.example.json` also has `"quickTasks": "edit"` (reorder, rename and hide quick-task buttons; only button text, never
+   prompts). An older `settings.json` without that line shows no Edit link: offer to add it.
 6. **Start and verify:** offer to run `npm start` (in the background) and open http://localhost:3000.
    - `curl -s localhost:3000/api/status` must show `"azureConfigured":true` and `"mcp":{"connected":true,...}`.
      The coloured dot in the header shows the same; a banner shows setup problems.
@@ -156,7 +159,9 @@ Don't create `settings.json` with `"allowWriteTools": "edit"` unless the user as
   board the button asks for one. An optional `kanban: { label, hint, prompt }` replaces them on Kanban boards (see `active-sprint.js`).
   The button's colour comes from its group (`group`: `board` purple, `mine` teal, `docs` sky blue, `help` grey; see `GROUPS` in
   `index.js`). Without `group`, board buttons are `board` and others `help`. Keep a group's buttons next to each other (a small gap
-  starts each group). `test/quick-tasks.test.mjs` checks every button file.
+  starts each group). `test/quick-tasks.test.mjs` checks every button file. The key in `QUICK_TASKS` is the button's id, saved in
+  `quick-tasks.json`: don't rename it once people have customised their buttons. Users reorder, rename (title and description only,
+  never the prompt) and hide buttons in the app (Edit next to "Quick tasks", when `settings.json` has `"quickTasks": "edit"`).
 - **Change the "Retrieve ticket" behaviour:** edit `public/js/quick-tasks/ticket.js`. It currently asks the model to fetch the
   ticket (the MCP's `jira_get_issue` tool) and summarize it. The search pop-up: `PICKERS.ticket` in `public/js/pickers.js`.
 - **Ticket window (click a card on a kanban/sprint board):** `kanbanHtml()` (`public/js/format.js`) gives every card with an issue

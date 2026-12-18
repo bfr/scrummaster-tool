@@ -1,6 +1,6 @@
 // Server settings (⚙ Settings → "Server"): the system prompt and "Allow changes to Jira and Confluence".
 // settings.json (optional, edited by hand, git-ignored; see settings.example.json) decides what the app's Settings may do:
-//   { "systemPrompt": "edit" | "view" | "hidden", "allowWriteTools": "edit" | "view" | "hidden" }
+//   { "systemPrompt": "edit" | "view" | "hidden", "allowWriteTools": "edit" | "view" | "hidden", "quickTasks": … }
 // "edit" = shown and changeable in the app, "view" = shown read-only, "hidden" = not shown. Missing file/key = "view".
 // Values changed in the app are saved in .local-settings.json (git-ignored) and only count while access is "edit".
 // Read once at startup: restart the app after editing settings.json.
@@ -10,7 +10,7 @@ import { inRoot, readJson, httpError, ENV_ALLOW_WRITE } from './config.mjs';
 import { SYSTEM_PROMPT } from './prompts.mjs';
 
 const ACCESS_FILE = inRoot('settings.json'), VALUES_FILE = inRoot('.local-settings.json');
-const SETTING_KEYS = ['systemPrompt', 'allowWriteTools'];
+const SETTING_KEYS = ['systemPrompt', 'allowWriteTools', 'quickTasks'];
 const access = {};
 let saved = {};
 
@@ -19,6 +19,8 @@ export async function loadServerSettings() {
   for (const k of SETTING_KEYS) access[k] = ['edit', 'view', 'hidden'].includes(a[k]) ? a[k] : 'view';
   saved = await readJson(VALUES_FILE);
 }
+/** 'edit', 'view' or 'hidden' for one setting (quickTasks: may the quick-task buttons be reordered, renamed and hidden?). */
+export const accessOf = (key) => access[key];
 
 // Effective values: an app-saved value counts only where the app may edit it; otherwise .env / the built-in prompt.
 export const systemPrompt = () => (access.systemPrompt === 'edit' && typeof saved.systemPrompt === 'string' && saved.systemPrompt.trim() ? saved.systemPrompt : SYSTEM_PROMPT);

@@ -45,6 +45,17 @@ browser (public/index.html + public/js/*.js)  ──HTTP/NDJSON──▶  server
   plus the boards of the current project). Both are defined in `PICKERS` in `js/pickers.js` (title, `search`, `item`, `pick`); add another
   picker there rather than writing a new dialog.
 
+## Quick-task buttons (`public/js/quick-tasks/`, `public/js/quick-tasks-ui.js`, `server/quick-tasks.mjs`)
+- The buttons are files: one per button in `public/js/quick-tasks/`, listed with their ids and default order in `QUICK_TASKS`
+  (`index.js`). `forBoard()` picks the Kanban variant and turns the prompt into plain text (`tidy()`).
+- "Edit" next to "Quick tasks" (shown when `settings.json` has `"quickTasks": "edit"`) switches the sidebar into Edit mode: drag to
+  reorder, × to hide (hidden buttons stay visible there, dimmed, with + to show them again), click to open `#qtDlg` (original and
+  own title/description, "Reset to original", "Show this button"), "Reset order and visibility" (files' order, all visible; own titles stay).
+- Every change saves the whole layout: `POST /api/quick-tasks` → `quick-tasks.json` (git-ignored): `buttons` in order, each with
+  `id`, `visible`, `original` { title, description } (copied from the button file on every save, so never stale), and `title` /
+  `description` (`null` = the original). Only text changes; the prompt always comes from the file. Buttons whose file is gone are
+  dropped; new button files appear after the saved ones in their default order.
+
 ## Server settings (`server/settings.mjs`, `public/js/settings.js`)
 ⚙ Settings has a "Server" section with the **system prompt** (view/edit, Reset to default) and **Allow changes to Jira and Confluence**.
 `settings.json` (copy from `settings.example.json`) decides per setting what the app may do: `"edit"` (change it in the app),

@@ -1,10 +1,8 @@
-// The sidebar: the board box ("Board & Ticket"), the quick-task buttons (from quick-tasks/) and the "Tools available" list.
-// (The ticket row is in pickers.js, the tool list's content in status.js.)
+// The sidebar: the board box ("Board & Ticket") and the "Tools available" list.
+// (The ticket row is in pickers.js, the quick-task buttons in quick-tasks-ui.js, the tool list's content in status.js.)
 import { $, esc, LENS } from './util.js';
 import { board, clearBoard, boardInfo, onBoardChange } from './board.js';
 import { openPicker } from './pickers.js';
-import { send } from './chat.js';
-import { QUICK_TASKS, GROUPS, forBoard } from './quick-tasks/index.js';
 
 export function renderBoard() {
   const info = board
@@ -17,20 +15,7 @@ export function renderBoard() {
   if (board) $('boardClear').onclick = clearBoard;
 }
 
-export function renderQuickTasks() {
-  $('presets').innerHTML = '';
-  let lastGroup = null;
-  QUICK_TASKS.forEach((task) => {
-    const t = forBoard(task, board), needsBoard = t.board && !board;
-    const b = document.createElement('button');
-    b.className = `preset g-${t.group}` + (t.group !== lastGroup ? ' group-start' : '') + (needsBoard ? ' needs' : '');
-    b.title = GROUPS[t.group]; lastGroup = t.group;
-    b.innerHTML = `${esc(t.label)}<small>${esc(needsBoard ? 'Choose a board first' : t.hint)}</small>`;
-    b.onclick = () => (needsBoard ? openPicker('board') : send(t.prompt));
-    $('presets').appendChild(b);
-  });
-}
-onBoardChange(() => { renderBoard(); renderQuickTasks(); });
+onBoardChange(renderBoard);
 
 // "Tools available": collapsed by default; open/closed is remembered in this browser.
 $('toolsBox').open = localStorage.getItem('scrummaster.toolsOpen') === 'on';

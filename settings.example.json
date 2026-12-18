@@ -1,4 +1,5 @@
 {
   "systemPrompt": "edit",
-  "allowWriteTools": "view"
+  "allowWriteTools": "view",
+  "quickTasks": "edit"
 }

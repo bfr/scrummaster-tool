@@ -1,7 +1,9 @@
 // ─── The quick-task buttons in the sidebar. EDIT ME. ───
 // Each button is its own file in this folder. To change a button's name, hint or prompt, edit its file.
-// To add a button: copy a file, change it, and add it to QUICK_TASKS below. To remove one: take it out of the list.
-// To reorder: move lines in the list (keep buttons of one group next to each other).
+// To add a button: copy a file, change it, and add it to QUICK_TASKS below with a new id (its file name). To remove one:
+// take it out of the list. The list sets the default order (keep buttons of one group next to each other).
+// In the app, "Edit" next to "Quick tasks" changes the order, hides buttons and renames them; that is saved in
+// quick-tasks.json and never changes these files or what a button sends.
 //
 // Fields of a button file:
 //   label   the button's name           hint   the small text under it
@@ -21,17 +23,18 @@ import recentConfluence from './recent-confluence.js';
 import checkConnection from './check-connection.js';
 import whatCanYouDo from './what-can-you-do.js';
 
-export const QUICK_TASKS = [
-  dailyStandup,
-  activeSprint,
-  backlogTop20,
-  velocity,
-  staleIssues,
-  myOpenIssues,
-  recentConfluence,
-  checkConnection,
-  whatCanYouDo,
-];
+// id: button  (the id is saved in quick-tasks.json, so don't rename an id once people have customised their buttons)
+export const QUICK_TASKS = {
+  'daily-standup': dailyStandup,
+  'active-sprint': activeSprint,
+  'backlog-top-20': backlogTop20,
+  'velocity': velocity,
+  'stale-issues': staleIssues,
+  'my-open-issues': myOpenIssues,
+  'recent-confluence': recentConfluence,
+  'check-connection': checkConnection,
+  'what-can-you-do': whatCanYouDo,
+};
 
 // Colour groups: name shown as the button's tooltip. Colours are in app.css (.preset.g-board etc.).
 export const GROUPS = { board: 'Your team\'s board', mine: 'Your own work', docs: 'Confluence', help: 'Help and setup' };

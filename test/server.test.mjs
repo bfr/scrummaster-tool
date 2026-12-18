@@ -75,3 +75,9 @@ test('HTTP: the page and its modules are served, nothing else', async () => {
     assert.equal((await request(path)).status, 404, path);
   }
 });
+
+test('quick-task layout can only be saved when settings.json allows it', async () => {
+  const { saveQuickTaskLayout } = await import('../server/quick-tasks.mjs');
+  // settings.json is not loaded in tests, so access is not "edit": nothing is written.
+  await assert.rejects(saveQuickTaskLayout({ buttons: [] }), (e) => e.status === 403);
+});
