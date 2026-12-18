@@ -142,10 +142,10 @@
   <h3>Edit quick task</h3>
   <p class="muted dlg-note">Only the button's text changes; what it asks the assistant stays the same.</p>
   <div class="iform">
-    <label>Original title</label><div class="qt-orig" id="qtOrigTitle"></div>
     <label for="qtTitle">Title</label><input id="qtTitle" maxlength="60" autocomplete="off">
-    <label>Original description</label><div class="qt-orig" id="qtOrigDesc"></div>
+    <small class="qt-orig">Original: <span id="qtOrigTitle"></span></small>
     <label for="qtDesc">Description</label><input id="qtDesc" maxlength="120" autocomplete="off">
+    <small class="qt-orig">Original: <span id="qtOrigDesc"></span></small>
   </div>
   <p class="muted" id="qtKanban" hidden></p>
   <label class="check"><input type="checkbox" id="qtVisible"> Show this button</label>
