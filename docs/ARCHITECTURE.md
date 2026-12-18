@@ -50,7 +50,7 @@ browser (public/index.html + public/js/*.js)  ──HTTP/NDJSON──▶  server
   (`index.js`). `forBoard()` picks the Kanban variant and turns the prompt into plain text (`tidy()`).
 - "Edit" next to "Quick tasks" (shown when `settings.json` has `"quickTasks": "edit"`) switches the sidebar into Edit mode: drag to
   reorder, × to hide (hidden buttons stay visible there, dimmed, with + to show them again), click to open `#qtDlg` (own
-  title/description with the originals under them, "Reset to original", "Show this button", and the prompt read-only: prompts are
+  title/description with the originals under them, "Reset to original", "Show this button", and the prompt read-only with `<board name>`/`<board id>` placeholders: prompts are
   changed only in the button files, because they may contain logic), "Reset order and visibility" (files' order, all visible; own titles stay).
 - Every change saves the whole layout: `POST /api/quick-tasks` → `quick-tasks.json` (git-ignored): `buttons` in order, each with
   `id`, `visible`, `original` { title, description, prompt, kanbanPrompt? } (copied from the button file on every save, so never stale;

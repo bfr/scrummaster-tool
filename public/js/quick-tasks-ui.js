@@ -121,8 +121,8 @@ function openEditor(id) {
   $('qtTitle').value = item.title || t.label;
   $('qtDesc').value = item.description || t.hint;
   $('qtVisible').checked = item.visible;
-  // The prompt, read-only: for the chosen board (or with placeholders when none is chosen).
-  $('qtPrompt').value = forBoard(task, board || SAMPLE.scrum).prompt;
+  // The prompt, read-only, with <board name>/<board id> placeholders (the Kanban version when a Kanban board is chosen).
+  $('qtPrompt').value = forBoard(task, board?.type === 'kanban' ? SAMPLE.kanban : SAMPLE.scrum).prompt;
   $('qtPromptFile').textContent = `public/js/quick-tasks/${id}.js`;
   // Buttons with a Kanban variant: name the other board type's original too.
   const other = board?.type === 'kanban' ? { kind: 'other boards', label: task.label, hint: task.hint } : { kind: 'Kanban boards', ...task.kanban };
