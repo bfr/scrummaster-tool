@@ -138,6 +138,10 @@ without this app. The app installs a fixed release of it (see `atlassian-mcp` in
 ## Security notes
 
 - The app listens on `127.0.0.1` only and has **no login**. Don't expose it on a network.
+- Want a team to connect Claude or Copilot to Jira through a shared server? Don't put this app (or the MCP with a
+  "stdio to HTTP" converter) online: everyone would act as the person whose token it holds. Use the MCP's own
+  [online mode](https://github.com/bfr/atlassian-mcp#online-mode-shared-server) (from v1.5.0), where each person connects with their
+  own Atlassian key and the server stores none.
 - Secrets live only in the git-ignored `.env` files. Never commit them or paste them into a chat.
 - Only OpenAI-family chat deployments are listed; Claude deployments on the same Azure resource aren't served by the OpenAI v1 endpoint.
 - The Atlassian MCP uses your personal Atlassian token, so it can do whatever you can. That is why it is read-only by

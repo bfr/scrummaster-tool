@@ -136,7 +136,7 @@ clone it there if missing), tried in the app with `JIRA_MCP_DIR=../../atlassian-
 bump `version` in its package.json, commit, `git tag vX.Y.Z`, push with tags, and update the URL in this app with
 `npm install https://github.com/bfr/atlassian-mcp/archive/refs/tags/vX.Y.Z.tar.gz` (and remove `JIRA_MCP_DIR`).
 It must stay general (no team-, project- or city-specific features); it's public, so never commit secrets or real data.
-Tools (v1.4): whoami; Jira search, find issues (key/number/title words; status and assigned-to-me filters), issue (also as structured data;
+Tools (v1.5; v1.5 also adds an online mode `--http` for other AI tools, unused by this app, which always starts it over stdio): whoami; Jira search, find issues (key/number/title words; status and assigned-to-me filters), issue (also as structured data;
 `edit_info`/`board_id` add what the user may change), projects, find user, transitions; boards, sprints, sprint overview, ranked
 backlog, velocity/sprint history, recent changes (stand-up), epic progress; Confluence search, page, child pages, spaces;
 write tools (only with ALLOW_WRITE_TOOLS): create issue, update issue (title, description, story points; story points through the
