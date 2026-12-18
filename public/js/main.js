@@ -1,5 +1,5 @@
 // Start of the page's JavaScript (loaded by index.html). Each module sets up its own part of the page when imported:
-//   presets.js   EDIT ME: quick-task buttons          chat.js      sending questions, streamed answers, approvals
+//   quick-tasks/ EDIT ME: quick-task buttons          chat.js      sending questions, streamed answers, approvals
 //   format.js    how answers look (Markdown, kanban)   sidebar.js   board box, quick tasks, tools list
 //   board.js     the chosen board (localStorage)       pickers.js   "Choose your board" / "Find a ticket" pop-up
 //   issue.js     ticket window (click a kanban card)   settings.js  ⚙ Settings dialog
@@ -9,12 +9,12 @@ import './settings.js';
 import './issue.js';
 import './usage.js';
 import { showEmpty } from './chat.js';
-import { renderBoard, renderPresets } from './sidebar.js';
+import { renderBoard, renderQuickTasks } from './sidebar.js';
 import { refreshMcpStatus } from './status.js';
 import { loadModels } from './models.js';
 
 renderBoard();
-renderPresets();
+renderQuickTasks();
 showEmpty();
 await refreshMcpStatus();
 await loadModels();

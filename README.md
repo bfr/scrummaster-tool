@@ -99,9 +99,9 @@ Each value is `"edit"`, `"view"` (shown, read-only) or `"hidden"`. Without the f
 
 | Want to… | Edit |
 |---|---|
-| Add/change quick-task buttons | `PRESETS` in `public/js/presets.js` |
-| Change what "Retrieve" asks | `ticketPrompt` in `public/js/presets.js` |
-| Buttons that use your board | `PRESETS` entries with `board: true` and `prompt: (b) => …` |
+| Change a quick-task button's name, hint or prompt | Its own file in `public/js/quick-tasks/` (e.g. `velocity.js`) |
+| Add, remove or reorder quick-task buttons | The `QUICK_TASKS` list in `public/js/quick-tasks/index.js` (instructions at the top of that file) |
+| Change what is asked when you pick a ticket | `public/js/quick-tasks/ticket.js` |
 | Change the assistant's behaviour/language | `SYSTEM_PROMPT` in `server/prompts.mjs` (or ⚙ Settings, if allowed) |
 | Colours and layout | `public/app.css` / `public/index.html` |
 | Add a Jira/Confluence tool | In the MCP's own repo, [bfr/atlassian-mcp](https://github.com/bfr/atlassian-mcp) — see "Developing the MCP" below |

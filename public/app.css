@@ -218,7 +218,7 @@ aside h3 { color: var(--accent); }
 main { background: var(--glow), var(--bg); }
 .board-current, .preset, input.ticket { background: var(--panel); box-shadow: var(--shadow); }
 .preset { border-left: 4px solid var(--c, var(--accent)); }
-/* Quick-task colour = its group (PRESET_GROUPS in the script); a little extra space where a new group starts. */
+/* Quick-task colour = its group (GROUPS in js/quick-tasks/index.js); a little extra space where a new group starts. */
 .preset.g-board { --c: var(--accent); } .preset.g-mine { --c: var(--teal); } .preset.g-docs { --c: var(--sky); } .preset.g-help { --c: var(--slate); }
 .preset.group-start:not(:first-child) { margin-top: 8px; }
 .preset:hover { border-color: var(--c, var(--accent)); background: var(--panel2); }

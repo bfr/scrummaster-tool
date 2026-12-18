@@ -1,10 +1,10 @@
-// The sidebar: the board box ("Board & Ticket"), the quick-task buttons (from presets.js) and the "Tools available" list.
+// The sidebar: the board box ("Board & Ticket"), the quick-task buttons (from quick-tasks/) and the "Tools available" list.
 // (The ticket row is in pickers.js, the tool list's content in status.js.)
 import { $, esc, LENS } from './util.js';
 import { board, clearBoard, boardInfo, onBoardChange } from './board.js';
 import { openPicker } from './pickers.js';
 import { send } from './chat.js';
-import { PRESETS, PRESET_GROUPS } from './presets.js';
+import { QUICK_TASKS, GROUPS, forBoard } from './quick-tasks/index.js';
 
 export function renderBoard() {
   const info = board
@@ -17,24 +17,20 @@ export function renderBoard() {
   if (board) $('boardClear').onclick = clearBoard;
 }
 
-export function renderPresets() {
+export function renderQuickTasks() {
   $('presets').innerHTML = '';
   let lastGroup = null;
-  PRESETS.forEach((p) => {
+  QUICK_TASKS.forEach((task) => {
+    const t = forBoard(task, board), needsBoard = t.board && !board;
     const b = document.createElement('button');
-    const group = PRESET_GROUPS[p.group] ? p.group : p.board ? 'board' : 'help';
-    b.className = `preset g-${group}` + (group !== lastGroup ? ' group-start' : '') + (p.board && !board ? ' needs' : '');
-    b.title = PRESET_GROUPS[group]; lastGroup = group;
-    const val = (x) => (typeof x === 'function' ? x(board) : x); // label/hint may depend on the board
-    b.innerHTML = `${esc(val(p.label))}<small>${esc(p.board && !board ? 'Choose a board first' : val(p.hint))}</small>`;
-    b.onclick = () => {
-      if (p.board && !board) { openPicker('board'); return; }
-      send(typeof p.prompt === 'function' ? p.prompt(board) : p.prompt);
-    };
+    b.className = `preset g-${t.group}` + (t.group !== lastGroup ? ' group-start' : '') + (needsBoard ? ' needs' : '');
+    b.title = GROUPS[t.group]; lastGroup = t.group;
+    b.innerHTML = `${esc(t.label)}<small>${esc(needsBoard ? 'Choose a board first' : t.hint)}</small>`;
+    b.onclick = () => (needsBoard ? openPicker('board') : send(t.prompt));
     $('presets').appendChild(b);
   });
 }
-onBoardChange(() => { renderBoard(); renderPresets(); });
+onBoardChange(() => { renderBoard(); renderQuickTasks(); });
 
 // "Tools available": collapsed by default; open/closed is remembered in this browser.
 $('toolsBox').open = localStorage.getItem('scrummaster.toolsOpen') === 'on';

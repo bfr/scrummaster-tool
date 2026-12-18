@@ -5,7 +5,7 @@
 import { $, esc, getJson, debounce } from './util.js';
 import { board, recentBoards, setBoard, boardInfo } from './board.js';
 import { send } from './chat.js';
-import { ticketPrompt } from './presets.js';
+import { ticketPrompt } from './quick-tasks/index.js';
 
 const FIND_FILTERS_KEY = 'scrummaster.findFilters'; // the ticket status / "Assigned to me" choices are remembered
 try {
