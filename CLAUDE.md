@@ -28,7 +28,7 @@ How it works in detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | `.env` values, project folder (`inRoot()`), `httpError`, `readJson` | `server/config.mjs` |
 | Page layout (header, sidebar, dialogs) | `public/index.html` |
 | All styles and colours, light/dark theme | `public/app.css` |
-| **Quick-task buttons**: one file per button; order and colour groups in `index.js`; the ticket prompt in `ticket.js`; how-to in `AGENTS.md` | `public/js/quick-tasks/` |
+| **Quick-task buttons**: one file per button; order and colour groups in `index.js`; the ticket prompt in `ticket.js`; how-to in `CLAUDE.md` | `public/js/quick-tasks/` |
 | Sending questions, streamed answers, tool-call box, Approve card, follow-up buttons | `public/js/chat.js` |
 | How answers look: Markdown, ```` ```kanban ````/```` ```progress ```` blocks, callouts, plain text, `[[choices]]` | `public/js/format.js` |
 | The chosen board (stored in the browser) | `public/js/board.js` |
@@ -152,7 +152,7 @@ Don't create `settings.json` with `"allowWriteTools": "edit"` unless the user as
 
 ## How to add features (recipes)
 - **Quick-task buttons:** one file per button in `public/js/quick-tasks/`. How to add, edit, reorder and remove them, and how
-  to write their prompts: [public/js/quick-tasks/AGENTS.md](public/js/quick-tasks/AGENTS.md). Users reorder, rename (title and
+  to write their prompts: [public/js/quick-tasks/CLAUDE.md](public/js/quick-tasks/CLAUDE.md). Users reorder, rename (title and
   description only, never the prompt) and hide buttons in the app (Edit next to "Quick tasks", when `settings.json` has
   `"quickTasks": "edit"`); saved in `quick-tasks.json`.
 - **Change the "Retrieve ticket" behaviour:** edit `public/js/quick-tasks/ticket.js`. It currently asks the model to fetch the
