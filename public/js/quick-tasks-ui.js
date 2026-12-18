@@ -56,13 +56,20 @@ export function renderQuickTasks() {
   }
 }
 
+// The prompt as text for quick-tasks.json (reference only): boards as placeholders, plus the Kanban version if there is one.
+const SAMPLE = { scrum: { id: '<board id>', name: '<board name>', type: 'scrum' }, kanban: { id: '<board id>', name: '<board name>', type: 'kanban' } };
+const originalOf = (task) => ({
+  title: task.label, description: task.hint, prompt: forBoard(task, SAMPLE.scrum).prompt,
+  ...(task.kanban ? { kanbanPrompt: forBoard(task, SAMPLE.kanban).prompt } : {}),
+});
+
 /** Save the layout: items in this order. The originals are taken from the button files now, so they are always current. */
 async function save(items) {
   $('qtMsg').textContent = '';
   try {
     layout = await postJson('/api/quick-tasks', {
       buttons: items.map((i) => ({ id: i.id, visible: i.visible, title: i.title, description: i.description,
-        original: { title: i.task.label, description: i.task.hint } })),
+        original: originalOf(i.task) })),
     });
   } catch (e) { $('qtMsg').textContent = '⚠ ' + e.message; }
   renderQuickTasks();
@@ -114,6 +121,9 @@ function openEditor(id) {
   $('qtTitle').value = item.title || t.label;
   $('qtDesc').value = item.description || t.hint;
   $('qtVisible').checked = item.visible;
+  // The prompt, read-only: for the chosen board (or with placeholders when none is chosen).
+  $('qtPrompt').value = forBoard(task, board || SAMPLE.scrum).prompt;
+  $('qtPromptFile').textContent = `public/js/quick-tasks/${id}.js`;
   // Buttons with a Kanban variant: name the other board type's original too.
   const other = board?.type === 'kanban' ? { kind: 'other boards', label: task.label, hint: task.hint } : { kind: 'Kanban boards', ...task.kanban };
   $('qtKanban').hidden = !task.kanban;

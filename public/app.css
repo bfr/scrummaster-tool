@@ -300,3 +300,4 @@ select:disabled { cursor: default; }
 #qtKanban { font-size: 12px; margin: 10px 0 0; }
 .dlg-actions .spacer { flex: 1; }
 #qtDlg .dlg-actions { gap: 8px; }
+#qtPrompt { resize: vertical; color: var(--muted); cursor: default; font-size: 13px; }

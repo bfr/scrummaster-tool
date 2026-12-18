@@ -148,6 +148,12 @@
     <small class="qt-orig">Original: <span id="qtOrigDesc"></span></small>
   </div>
   <p class="muted" id="qtKanban" hidden></p>
+  <div class="iform">
+    <label for="qtPrompt">Prompt <small>(sent to the assistant when the button is clicked)</small></label>
+    <textarea id="qtPrompt" readonly rows="5"></textarea>
+    <small class="qt-orig">The prompt can't be changed here: the button's definition may also contain logic (e.g. a different
+      prompt for Kanban boards). To change it, ask Claude to edit <code id="qtPromptFile"></code>.</small>
+  </div>
   <label class="check"><input type="checkbox" id="qtVisible"> Show this button</label>
   <div class="dlg-actions"><button class="ghost" id="qtOriginal" type="button">Reset to original</button><span class="spacer"></span><button class="ghost" id="qtCancel" type="button">Cancel</button><button class="primary" id="qtSave" type="button">Save</button></div>
 </dialog>

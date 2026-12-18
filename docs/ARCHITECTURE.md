@@ -49,10 +49,12 @@ browser (public/index.html + public/js/*.js)  ──HTTP/NDJSON──▶  server
 - The buttons are files: one per button in `public/js/quick-tasks/`, listed with their ids and default order in `QUICK_TASKS`
   (`index.js`). `forBoard()` picks the Kanban variant and turns the prompt into plain text (`tidy()`).
 - "Edit" next to "Quick tasks" (shown when `settings.json` has `"quickTasks": "edit"`) switches the sidebar into Edit mode: drag to
-  reorder, × to hide (hidden buttons stay visible there, dimmed, with + to show them again), click to open `#qtDlg` (original and
-  own title/description, "Reset to original", "Show this button"), "Reset order and visibility" (files' order, all visible; own titles stay).
+  reorder, × to hide (hidden buttons stay visible there, dimmed, with + to show them again), click to open `#qtDlg` (own
+  title/description with the originals under them, "Reset to original", "Show this button", and the prompt read-only: prompts are
+  changed only in the button files, because they may contain logic), "Reset order and visibility" (files' order, all visible; own titles stay).
 - Every change saves the whole layout: `POST /api/quick-tasks` → `quick-tasks.json` (git-ignored): `buttons` in order, each with
-  `id`, `visible`, `original` { title, description } (copied from the button file on every save, so never stale), and `title` /
+  `id`, `visible`, `original` { title, description, prompt, kanbanPrompt? } (copied from the button file on every save, so never stale;
+  the prompts are a read-only copy with `<board name>`/`<board id>` placeholders), and `title` /
   `description` (`null` = the original). Only text changes; the prompt always comes from the file. Buttons whose file is gone are
   dropped; new button files appear after the saved ones in their default order.
 
