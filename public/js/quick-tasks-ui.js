@@ -24,7 +24,7 @@ function arranged() {
   const ids = [...layout.buttons.map((b) => b.id).filter((id) => QUICK_TASKS[id]), ...Object.keys(QUICK_TASKS).filter((id) => !saved.has(id))];
   return ids.map((id) => {
     const s = saved.get(id) || {};
-    return { id, task: QUICK_TASKS[id], visible: s.visible !== false, title: s.title || null, description: s.description || null };
+    return { id, task: QUICK_TASKS[id], visible: s.visible !== false, title: s.title?.override || null, description: s.description?.override || null };
   });
 }
 
@@ -58,9 +58,8 @@ export function renderQuickTasks() {
 
 // The prompt as text for quick-tasks.json (reference only): boards as placeholders, plus the Kanban version if there is one.
 const SAMPLE = { scrum: { id: '<board id>', name: '<board name>', type: 'scrum' }, kanban: { id: '<board id>', name: '<board name>', type: 'kanban' } };
-const originalOf = (task) => ({
-  title: task.label, description: task.hint, prompt: forBoard(task, SAMPLE.scrum).prompt,
-  ...(task.kanban ? { kanbanPrompt: forBoard(task, SAMPLE.kanban).prompt } : {}),
+const promptOf = (task) => ({
+  original: forBoard(task, SAMPLE.scrum).prompt, ...(task.kanban ? { kanban: forBoard(task, SAMPLE.kanban).prompt } : {}),
 });
 
 /** Save the layout: items in this order. The originals are taken from the button files now, so they are always current. */
@@ -68,8 +67,12 @@ async function save(items) {
   $('qtMsg').textContent = '';
   try {
     layout = await postJson('/api/quick-tasks', {
-      buttons: items.map((i) => ({ id: i.id, visible: i.visible, title: i.title, description: i.description,
-        original: originalOf(i.task) })),
+      buttons: items.map((i) => ({
+        id: i.id, visible: i.visible,
+        title: { original: i.task.label, override: i.title },
+        description: { original: i.task.hint, override: i.description },
+        prompt: promptOf(i.task),
+      })),
     });
   } catch (e) { $('qtMsg').textContent = '⚠ ' + e.message; }
   renderQuickTasks();

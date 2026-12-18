@@ -53,10 +53,11 @@ browser (public/index.html + public/js/*.js)  ──HTTP/NDJSON──▶  server
   title/description with the originals under them, "Reset to original", "Show this button", and the prompt read-only with `<board name>`/`<board id>` placeholders: prompts are
   changed only in the button files, because they may contain logic), "Reset order and visibility" (files' order, all visible; own titles stay).
 - Every change saves the whole layout: `POST /api/quick-tasks` → `quick-tasks.json` (git-ignored): `buttons` in order, each with
-  `id`, `visible`, `original` { title, description, prompt, kanbanPrompt? } (copied from the button file on every save, so never stale;
-  the prompts are a read-only copy with `<board name>`/`<board id>` placeholders), and `title` /
-  `description` (`null` = the original). Only text changes; the prompt always comes from the file. Buttons whose file is gone are
-  dropped; new button files appear after the saved ones in their default order.
+  `id`, `visible`, `title` and `description` as `{ original, override }` (`override` `null` = the original) and `prompt` as
+  `{ original, kanban? }`. Originals are copied from the button file on every save, so never stale; the prompts are a read-only
+  copy with `<board name>`/`<board id>` placeholders. Only text changes; the prompt always comes from the file. Older files
+  (`original: {…}` plus plain `title`/`description`) are read and rewritten in this shape on the next save. Buttons whose file is
+  gone are dropped; new button files appear after the saved ones in their default order.
 
 ## Server settings (`server/settings.mjs`, `public/js/settings.js`)
 ⚙ Settings has a "Server" section with the **system prompt** (view/edit, Reset to default) and **Allow changes to Jira and Confluence**.
