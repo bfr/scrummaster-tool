@@ -283,6 +283,7 @@ select:disabled { cursor: default; }
 .qt-head h3 { margin-bottom: 10px; }
 .linkbtn { background: none; border: 0; padding: 0; color: var(--accent); font-size: 12px; cursor: pointer; }
 .linkbtn:hover { text-decoration: underline; }
+.qt-tools[hidden] { display: none; }
 .qt-tools { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; font-size: 12px; }
 .qt-tools button.small { align-self: flex-start; font-size: 12px; padding: 4px 10px; }
 #qtMsg:empty { display: none; }

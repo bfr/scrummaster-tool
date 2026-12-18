@@ -46,7 +46,7 @@ export function renderQuickTasks() {
     b.innerHTML = `${esc(item.title || t.label)}<small>${esc(needsBoard && !editing ? 'Choose a board first' : item.description || t.hint)}</small>`;
     if (editing) {
       b.draggable = true;
-      b.title = item.visible ? 'Drag to move, click to rename' : 'Hidden. Click + to show it again';
+      b.title = item.visible ? 'Drag to move, click to edit' : 'Hidden. Click + to show it again';
       b.insertAdjacentHTML('beforeend', `<span class="qt-x" title="${item.visible ? 'Hide this button' : 'Show this button again'}">${item.visible ? '×' : '+'}</span>`);
       b.onclick = (e) => (e.target.closest('.qt-x') ? setVisible(item.id, !item.visible) : openEditor(item.id));
     } else {
